@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 
 LICENSE_SERVER_URL = os.environ.get(
     "AVARNA_LICENSE_SERVER",
-    "https://avarna-license.netlify.app",
+    "https://license.avarna.co",
 ).rstrip("/")
 
 VERIFY_TIMEOUT_SECONDS = int(os.environ.get("AVARNA_LICENSE_TIMEOUT", "10"))
