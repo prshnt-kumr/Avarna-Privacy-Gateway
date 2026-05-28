@@ -1,0 +1,91 @@
+# Isolated TEST instance — parallel to docker-compose.yml.
+#
+# Start:    docker compose -f docker-compose.test.yml -p avarna_test --env-file .env.test up -d
+# Stop:     docker compose -f docker-compose.test.yml -p avarna_test down
+# Wipe:     docker compose -f docker-compose.test.yml -p avarna_test down -v && rm -rf persist_test
+#
+# Differences from prod:
+#   • Container names suffixed with -test
+#   • Ports: 5441 / 8111 / 8091  (vs prod 5440 / 8110 / 8090)
+#   • Data persists in ./persist_test (vs ./persist)
+#   • Shares the existing prod Ollama at host:11435 — no second LLM container
+#   • Reads its own .env.test for secrets
+
+services:
+  postgres-test:
+    image: apache/age:release_PG16_1.6.0
+    container_name: avarna-postgres-test
+    environment:
+      POSTGRES_DB: privacy_gateway_test
+      POSTGRES_USER: avarna_test
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_TEST:?Set POSTGRES_PASSWORD_TEST in .env.test}
+    ports:
+      - "5441:5432"
+    volumes:
+      - ./persist_test/pg_data:/var/lib/postgresql/data
+      - ./metadata_service/init.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./metadata_service/init_graph.sql:/docker-entrypoint-initdb.d/02-graph.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U avarna_test -d privacy_gateway_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  metadata-service-test:
+    build: ./metadata_service
+    container_name: avarna-metadata-test
+    ports:
+      - "8111:8100"
+    environment:
+      - POSTGRES_HOST=postgres-test
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=privacy_gateway_test
+      - POSTGRES_USER=avarna_test
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD_TEST:?Set POSTGRES_PASSWORD_TEST in .env.test}
+      - METADATA_PORT=8100
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  privacy-gateway-test:
+    build: .
+    container_name: avarna-gateway-test
+    ports:
+      - "8091:7860"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - GATEWAY_DATA_DIR=/app/data
+      - METADATA_SERVICE_URL=http://metadata-service-test:8100
+      - EMBEDDING_MODEL=BAAI/bge-large-en-v1.5
+      # Reuse the prod ollama (already running on host port 11435)
+      - CLASSIFIER_LLM_URL=http://host.docker.internal:11435
+      - CLASSIFIER_LLM_MODEL=${CLASSIFIER_LLM_MODEL:-qwen2.5:7b}
+      - CLASSIFIER_LLM_TIMEOUT=${CLASSIFIER_LLM_TIMEOUT:-8.0}
+      - CLASSIFIER_LLM_KEEP_ALIVE=${CLASSIFIER_LLM_KEEP_ALIVE:-30m}
+      - CLASSIFIER_MAX_BATCH=${CLASSIFIER_MAX_BATCH:-1}
+      - CLASSIFIER_CONTEXT_WINDOW=${CLASSIFIER_CONTEXT_WINDOW:-40}
+      - GATEWAY_ENCRYPTION_KEY=${GATEWAY_ENCRYPTION_KEY_TEST:?Set GATEWAY_ENCRYPTION_KEY_TEST in .env.test}
+      - GATEWAY_DATABASE_URL=postgresql://avarna_test:${POSTGRES_PASSWORD_TEST}@postgres-test:5432/privacy_gateway_test
+      # Online licensing — points at our live license server
+      - AVARNA_LICENSE_SERVER=https://license.avarna.co
+      - AVARNA_LICENSE_TIMEOUT=10
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./persist_test/gateway_data:/app/data
+    depends_on:
+      metadata-service-test:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7860/api/v1/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped

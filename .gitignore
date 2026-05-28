@@ -1,9 +1,11 @@
 # Environment
 .env
 *.env.local
+.env.test
 
 # Persistence (user data)
 persist/
+persist_test/
 data/
 
 # Python
