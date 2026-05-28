@@ -1,0 +1,412 @@
+#!/usr/bin/env bash
+# ═══════════════════════════════════════════════════════════
+#   use-avarna — Avarna Privacy Gateway CLI
+#   https://github.com/avarna-ai/privacy-gateway
+# ═══════════════════════════════════════════════════════════
+set -euo pipefail
+
+VERSION="1.0.0"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$SCRIPT_DIR/.env"
+COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yml"
+
+# ─── Colors ──────────────────────────────────────────────
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+CYAN='\033[0;36m'
+BOLD='\033[1m'
+DIM='\033[2m'
+NC='\033[0m'
+
+# ─── Banner ──────────────────────────────────────────────
+banner() {
+  echo ""
+  echo -e "${CYAN}${BOLD}"
+  echo "    ╔═══════════════════════════════════════════╗"
+  echo "    ║                                           ║"
+  echo "    ║         ◉  avarna.ai                      ║"
+  echo "    ║         PRIVACY GATEWAY                   ║"
+  echo "    ║                                           ║"
+  echo "    ║   Protect your data. Use any AI.          ║"
+  echo "    ║                                           ║"
+  echo "    ╚═══════════════════════════════════════════╝"
+  echo -e "${NC}"
+  echo -e "    ${DIM}v${VERSION} | Business Source License 1.1${NC}"
+  echo ""
+}
+
+# ─── Helpers ─────────────────────────────────────────────
+info()    { echo -e "  ${BLUE}▸${NC} $1"; }
+success() { echo -e "  ${GREEN}✓${NC} $1"; }
+warn()    { echo -e "  ${YELLOW}⚠${NC} $1"; }
+fail()    { echo -e "  ${RED}✗${NC} $1"; exit 1; }
+
+check_docker() {
+  if ! command -v docker &>/dev/null; then
+    fail "Docker is not installed. Install it from https://docs.docker.com/get-docker/"
+  fi
+  if ! docker info &>/dev/null; then
+    fail "Docker daemon is not running. Start Docker and try again."
+  fi
+  if ! command -v docker compose &>/dev/null && ! command -v docker-compose &>/dev/null; then
+    fail "Docker Compose is not installed. Install it from https://docs.docker.com/compose/install/"
+  fi
+  success "Docker is ready"
+}
+
+compose() {
+  local override_args=""
+  if [ -f "$SCRIPT_DIR/docker-compose.override.yml" ]; then
+    override_args="-f $SCRIPT_DIR/docker-compose.override.yml"
+  fi
+  if command -v docker compose &>/dev/null; then
+    docker compose -f "$COMPOSE_FILE" $override_args --env-file "$ENV_FILE" "$@"
+  else
+    docker-compose -f "$COMPOSE_FILE" $override_args --env-file "$ENV_FILE" "$@"
+  fi
+}
+
+generate_fernet_key() {
+  python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" 2>/dev/null \
+    || openssl rand -base64 32 2>/dev/null \
+    || head -c 32 /dev/urandom | base64
+}
+
+generate_password() {
+  openssl rand -hex 16 2>/dev/null || head -c 16 /dev/urandom | xxd -p
+}
+
+generate_secret() {
+  openssl rand -hex 24 2>/dev/null || head -c 24 /dev/urandom | xxd -p
+}
+
+# ─── Install ─────────────────────────────────────────────
+cmd_install() {
+  banner
+  echo -e "  ${BOLD}Installing Avarna Privacy Gateway${NC}"
+  echo ""
+
+  # Prerequisites
+  check_docker
+
+  # Check if already installed
+  if [ -f "$ENV_FILE" ]; then
+    warn ".env already exists"
+    read -p "  Overwrite configuration? (y/N): " overwrite
+    if [[ ! "$overwrite" =~ ^[Yy]$ ]]; then
+      info "Keeping existing configuration. Run ${BOLD}./use-avarna start${NC} to launch."
+      return
+    fi
+  fi
+
+  # Choose install mode
+  echo ""
+  echo -e "  ${BOLD}Choose installation mode:${NC}"
+  echo ""
+  echo -e "    ${GREEN}1)${NC} Standard ${DIM}— Everything bundled (PostgreSQL + Ollama + qwen2.5:7b)${NC}"
+  echo -e "       ${DIM}Best for: Production use, GPU with 8GB+ VRAM (~5GB download)${NC}"
+  echo ""
+  echo -e "    ${BLUE}2)${NC} Light ${DIM}— Everything bundled with lightweight model (1.5B)${NC}"
+  echo -e "       ${DIM}Best for: Quick evaluation, CPU-only, limited resources${NC}"
+  echo ""
+  echo -e "    ${YELLOW}3)${NC} Custom ${DIM}— Bring your own database and/or Ollama${NC}"
+  echo -e "       ${DIM}Best for: Existing infrastructure, enterprise deployment${NC}"
+  echo ""
+  read -p "  Select mode [1/2/3] (default: 1): " mode
+  mode=${mode:-1}
+
+  # Set model based on mode
+  case "$mode" in
+    1)
+      MODEL="qwen2.5:7b"
+      info "Using standard model (qwen2.5:7b) — best accuracy, GPU recommended"
+      ;;
+    2)
+      MODEL="qwen2.5:1.5b"
+      info "Using light model (qwen2.5:1.5b) — fast, CPU-friendly"
+      warn "For better accuracy, run: ./use-avarna upgrade-model"
+      ;;
+    3)
+      echo ""
+      read -p "  Classifier model [qwen2.5:7b]: " MODEL
+      MODEL=${MODEL:-qwen2.5:7b}
+      ;;
+    *)
+      MODEL="qwen2.5:7b"
+      ;;
+  esac
+
+  # Generate secrets
+  info "Generating secure credentials..."
+  ENCRYPTION_KEY=$(generate_fernet_key)
+  DB_PASSWORD=$(generate_password)
+  LICENSE_SECRET=$(generate_secret)
+
+  # Port configuration
+  GATEWAY_PORT=8090
+  POSTGRES_PORT=5440
+  OLLAMA_PORT=11435
+  METADATA_PORT=8110
+
+  if [ "$mode" = "3" ]; then
+    echo ""
+    echo -e "  ${BOLD}Port configuration:${NC}"
+    read -p "  Gateway port [8090]: " GATEWAY_PORT
+    GATEWAY_PORT=${GATEWAY_PORT:-8090}
+    read -p "  PostgreSQL port [5440]: " POSTGRES_PORT
+    POSTGRES_PORT=${POSTGRES_PORT:-5440}
+  fi
+
+  # Write .env
+  cat > "$ENV_FILE" <<ENVFILE
+# ═══════════════════════════════════════════════════════
+# Avarna Privacy Gateway — Configuration
+# Generated by: ./use-avarna install
+# Date: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+# ═══════════════════════════════════════════════════════
+
+# --- Secrets (auto-generated, keep safe) ---
+GATEWAY_ENCRYPTION_KEY=${ENCRYPTION_KEY}
+POSTGRES_PASSWORD=${DB_PASSWORD}
+LICENSE_SIGNING_SECRET=${LICENSE_SECRET}
+
+# --- Database ---
+POSTGRES_USER=avarna
+POSTGRES_DB=privacy_gateway
+
+# --- Ports ---
+GATEWAY_PORT=${GATEWAY_PORT}
+POSTGRES_PORT=${POSTGRES_PORT}
+OLLAMA_PORT=${OLLAMA_PORT}
+METADATA_PORT=${METADATA_PORT}
+
+# --- Classifier ---
+CLASSIFIER_LLM_MODEL=${MODEL}
+CLASSIFIER_LLM_TIMEOUT=8.0
+CLASSIFIER_LLM_KEEP_ALIVE=30m
+ENVFILE
+
+  success "Configuration saved to .env"
+
+  # Create persist directory
+  mkdir -p "$SCRIPT_DIR/persist/pg_data" "$SCRIPT_DIR/persist/gateway_data"
+  success "Data directory created at ./persist/"
+
+  # GPU detection — create CPU-only override if no NVIDIA GPU
+  if command -v nvidia-smi &>/dev/null && nvidia-smi &>/dev/null; then
+    success "NVIDIA GPU detected — Ollama will use GPU acceleration"
+    rm -f "$SCRIPT_DIR/docker-compose.override.yml"
+  else
+    warn "No NVIDIA GPU detected — running in CPU-only mode"
+    info "The light model (qwen2.5:1.5b) works well on CPU"
+    cat > "$SCRIPT_DIR/docker-compose.override.yml" <<'OVERRIDE'
+services:
+  ollama:
+    deploy:
+      resources: {}
+OVERRIDE
+    success "Created CPU-only override"
+  fi
+
+  # Build and start
+  echo ""
+  info "Building containers (this may take a few minutes on first run)..."
+  echo ""
+  compose build --quiet 2>&1 | tail -5
+
+  info "Starting services..."
+  compose up -d
+
+  # Wait for health
+  echo ""
+  info "Waiting for services to be healthy..."
+  local retries=0
+  local max_retries=60
+  while [ $retries -lt $max_retries ]; do
+    if compose ps --format json 2>/dev/null | grep -q '"Health":"healthy"' 2>/dev/null; then
+      # Check if gateway specifically is healthy
+      if curl -sf "http://localhost:${GATEWAY_PORT}/api/v1/health" &>/dev/null; then
+        break
+      fi
+    fi
+    retries=$((retries + 1))
+    echo -ne "\r  ${DIM}  Waiting... ${retries}/${max_retries}${NC}"
+    sleep 5
+  done
+  echo ""
+
+  if curl -sf "http://localhost:${GATEWAY_PORT}/api/v1/health" &>/dev/null; then
+    echo ""
+    echo -e "  ${GREEN}${BOLD}═══════════════════════════════════════════════${NC}"
+    echo -e "  ${GREEN}${BOLD}  Avarna Privacy Gateway is ready!${NC}"
+    echo -e "  ${GREEN}${BOLD}═══════════════════════════════════════════════${NC}"
+    echo ""
+    echo -e "  ${BOLD}Dashboard:${NC}  http://localhost:${GATEWAY_PORT}"
+    echo -e "  ${BOLD}API:${NC}        http://localhost:${GATEWAY_PORT}/api/v1/health"
+    echo -e "  ${BOLD}Proxy:${NC}      http://localhost:${GATEWAY_PORT}/proxy/v1/chat/completions"
+    echo ""
+    echo -e "  ${DIM}6-month trial active — 1 API key included for evaluation.${NC}"
+    echo -e "  ${DIM}Visit the dashboard to complete setup and create your first API key.${NC}"
+    echo ""
+    echo -e "  ${BOLD}Next steps:${NC}"
+    echo -e "    ./use-avarna status    ${DIM}— check health${NC}"
+    echo -e "    ./use-avarna logs      ${DIM}— view logs${NC}"
+    echo -e "    ./use-avarna stop      ${DIM}— stop gateway${NC}"
+    echo ""
+  else
+    warn "Gateway is still starting up. Run ${BOLD}./use-avarna status${NC} to check."
+    warn "First run downloads the classifier model — this can take a few minutes."
+  fi
+}
+
+# ─── Start ───────────────────────────────────────────────
+cmd_start() {
+  if [ ! -f "$ENV_FILE" ]; then
+    fail "Not installed yet. Run ${BOLD}./use-avarna install${NC} first."
+  fi
+  info "Starting Avarna Privacy Gateway..."
+  compose up -d
+  GATEWAY_PORT=$(grep "^GATEWAY_PORT=" "$ENV_FILE" | cut -d= -f2)
+  success "Started. Dashboard at http://localhost:${GATEWAY_PORT:-8080}"
+}
+
+# ─── Stop ────────────────────────────────────────────────
+cmd_stop() {
+  info "Stopping Avarna Privacy Gateway..."
+  compose down
+  success "Stopped. Your data is safe in ./persist/"
+}
+
+# ─── Restart ─────────────────────────────────────────────
+cmd_restart() {
+  cmd_stop
+  cmd_start
+}
+
+# ─── Status ──────────────────────────────────────────────
+cmd_status() {
+  banner
+  if [ ! -f "$ENV_FILE" ]; then
+    warn "Not installed. Run ${BOLD}./use-avarna install${NC}"
+    return
+  fi
+
+  GATEWAY_PORT=$(grep "^GATEWAY_PORT=" "$ENV_FILE" | cut -d= -f2)
+
+  echo -e "  ${BOLD}Service Status:${NC}"
+  echo ""
+  compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}" 2>/dev/null || compose ps
+  echo ""
+
+  # Health check
+  if curl -sf "http://localhost:${GATEWAY_PORT:-8080}/api/v1/health" &>/dev/null; then
+    local health=$(curl -sf "http://localhost:${GATEWAY_PORT:-8080}/api/v1/health")
+    success "Gateway is healthy"
+    echo -e "  ${DIM}${health}${NC}" | head -3
+  else
+    warn "Gateway is not responding on port ${GATEWAY_PORT:-8080}"
+  fi
+  echo ""
+}
+
+# ─── Logs ────────────────────────────────────────────────
+cmd_logs() {
+  local service="${1:-}"
+  if [ -n "$service" ]; then
+    compose logs -f "$service"
+  else
+    compose logs -f
+  fi
+}
+
+# ─── Upgrade Model ───────────────────────────────────────
+cmd_upgrade_model() {
+  if [ ! -f "$ENV_FILE" ]; then
+    fail "Not installed. Run ${BOLD}./use-avarna install${NC} first."
+  fi
+
+  echo ""
+  echo -e "  ${BOLD}Upgrade classifier model:${NC}"
+  echo ""
+  echo -e "    ${GREEN}1)${NC} qwen2.5:1.5b  ${DIM}— Light (~1.5GB, CPU-friendly, good accuracy)${NC}"
+  echo -e "    ${BLUE}2)${NC} qwen2.5:7b    ${DIM}— Standard (~4.7GB, GPU recommended, best accuracy)${NC}"
+  echo -e "    ${YELLOW}3)${NC} Custom        ${DIM}— Enter any Ollama model name${NC}"
+  echo ""
+  read -p "  Select [1/2/3]: " choice
+
+  case "$choice" in
+    1) NEW_MODEL="qwen2.5:1.5b" ;;
+    2) NEW_MODEL="qwen2.5:7b" ;;
+    3) read -p "  Model name: " NEW_MODEL ;;
+    *) fail "Invalid choice" ;;
+  esac
+
+  # Update .env
+  sed -i "s/^CLASSIFIER_LLM_MODEL=.*/CLASSIFIER_LLM_MODEL=${NEW_MODEL}/" "$ENV_FILE"
+  success "Updated model to ${NEW_MODEL}"
+
+  # Pull model
+  info "Pulling ${NEW_MODEL}..."
+  OLLAMA_PORT=$(grep "^OLLAMA_PORT=" "$ENV_FILE" | cut -d= -f2)
+  docker exec avarna-ollama ollama pull "${NEW_MODEL}"
+  success "Model downloaded"
+
+  # Restart gateway
+  info "Restarting gateway..."
+  compose restart privacy-gateway
+  success "Done. Gateway now uses ${NEW_MODEL}"
+}
+
+# ─── Uninstall ───────────────────────────────────────────
+cmd_uninstall() {
+  echo ""
+  warn "This will stop all containers and remove configuration."
+  warn "Your data in ./persist/ will NOT be deleted."
+  read -p "  Continue? (y/N): " confirm
+  if [[ "$confirm" =~ ^[Yy]$ ]]; then
+    compose down
+    rm -f "$ENV_FILE"
+    success "Uninstalled. Data preserved in ./persist/"
+    info "To remove all data: rm -rf ./persist/"
+  fi
+}
+
+# ─── Help ────────────────────────────────────────────────
+cmd_help() {
+  banner
+  echo -e "  ${BOLD}Usage:${NC} ./use-avarna <command>"
+  echo ""
+  echo -e "  ${BOLD}Commands:${NC}"
+  echo -e "    ${GREEN}install${NC}         Install and start the gateway"
+  echo -e "    ${GREEN}start${NC}           Start the gateway"
+  echo -e "    ${GREEN}stop${NC}            Stop the gateway"
+  echo -e "    ${GREEN}restart${NC}         Restart the gateway"
+  echo -e "    ${GREEN}status${NC}          Check health and service status"
+  echo -e "    ${GREEN}logs${NC} [service]  View logs (optional: postgres, ollama, privacy-gateway)"
+  echo -e "    ${GREEN}upgrade-model${NC}   Switch to a different classifier model"
+  echo -e "    ${GREEN}uninstall${NC}       Stop and remove configuration"
+  echo -e "    ${GREEN}help${NC}            Show this help"
+  echo ""
+  echo -e "  ${BOLD}Examples:${NC}"
+  echo -e "    ${DIM}./use-avarna install${NC}              # First-time setup"
+  echo -e "    ${DIM}./use-avarna logs privacy-gateway${NC}  # View gateway logs"
+  echo -e "    ${DIM}./use-avarna upgrade-model${NC}         # Switch to 7B model"
+  echo ""
+}
+
+# ─── Main ────────────────────────────────────────────────
+cd "$SCRIPT_DIR"
+case "${1:-help}" in
+  install)        cmd_install ;;
+  start)          cmd_start ;;
+  stop)           cmd_stop ;;
+  restart)        cmd_restart ;;
+  status)         cmd_status ;;
+  logs)           shift; cmd_logs "$@" ;;
+  upgrade-model)  cmd_upgrade_model ;;
+  uninstall)      cmd_uninstall ;;
+  help|--help|-h) cmd_help ;;
+  *)              fail "Unknown command: $1. Run ${BOLD}./use-avarna help${NC}" ;;
+esac

@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avarna.ai — PII Data Protection Gateway</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0ea5e9;
+            --primary-hover: #0284c7;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text-dark: #1e293b;
+            --text-light: #475569;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #06b6d4;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-dark);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* NAV STYLES */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background-color: var(--card);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 32px;
+            z-index: 1000;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .navbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .navbar-logo {
+            width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .navbar-logo svg { width: 100%; height: 100%; }
+
+        .brand-text {
+            display: flex; flex-direction: column; line-height: 1.15;
+        }
+        .brand-name {
+            font-size: 17px; font-weight: 600; color: var(--text-dark);
+            letter-spacing: -0.3px;
+        }
+        .brand-name .ai { color: #087a6e; }
+        .brand-sub {
+            font-size: 9px; font-weight: 600; letter-spacing: 2.5px;
+            color: #7f8c9b; text-transform: uppercase;
+        }
+
+        .version-badge {
+            background-color: #ecf0f1;
+            color: #555;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0;
+        }
+
+        .nav-tab {
+            padding: 20px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-light);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-dark);
+        }
+
+        .nav-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .swagger-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border: 1px solid var(--primary);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .swagger-link:hover {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            position: fixed;
+            top: 64px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+        }
+
+        .tab-panel {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow-y: auto;
+            padding: 32px;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* GENERAL STYLES */
+        .section {
+            margin-bottom: 32px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            transition: all 0.2s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 12px;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-item {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-primary {
+            background-color: #e0f2fe;
+            color: #0c4a6e;
+        }
+
+        .badge-warning {
+            background-color: #fef3c7;
+            color: #78350f;
+        }
+
+        .badge-danger {
+            background-color: #fee2e2;
+            color: #7f1d1d;
+        }
+
+        /* BUTTONS */
+        .btn {
+            padding: 10px 16px;
+            border-radius: 6px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background-color: #f0f9ff;
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* INPUTS */
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-dark);
+            background-color: white;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+        }
+
+        .label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        /* BUTTON GROUPS */
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .sample-btn {
+            padding: 8px 14px;
+            font-size: 13px;
+            background-color: #f1f5f9;
+            color: var(--text-dark);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sample-btn:hover {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* PII HIGHLIGHTING */
+        .pii-highlight {
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: 500;
+        }
+
+        .pii-person {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .pii-email {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .pii-phone {
+            background-color: #e9d5ff;
+            color: #6b21a8;
+        }
+
+        .pii-ssn {
+            background-color: #fecaca;
+            color: #7f1d1d;
+        }
+
+        .pii-credit_card {
+            background-color: #fecaca;
+            color: #7f1d1d;
+        }
+
+        .pii-address {
+            background-color: #fef3c7;
+            color: #78350f;
+        }
+
+        .token-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin: 0 2px;
+        }
+
+        .output-box {
+            background-color: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--text-dark);
+            word-break: break-word;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 24px 0;
+            padding: 20px;
+            background-color: #f0f9ff;
+            border-radius: 8px;
+            border: 1px solid #bfdbfe;
+            overflow-x: auto;
+        }
+
+        .flow-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: max-content;
+        }
+
+        .flow-box {
+            background-color: var(--primary);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .flow-arrow {
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .navbar {
+                padding: 0 16px;
+            }
+
+            .nav-tab {
+                padding: 16px 12px;
+                font-size: 12px;
+            }
+
+            .tab-panel {
+                padding: 16px;
+            }
+        }
+
+        /* CONNECTION CARDS */
+        .connection-card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .connection-info {
+            flex: 1;
+        }
+
+        .connection-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .connection-meta {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 8px;
+        }
+
+        .connection-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .status-dot.active {
+            background-color: var(--success);
+        }
+
+        .status-dot.inactive {
+            background-color: #cbd5e1;
+        }
+
+        .type-badge-llm {
+            background-color: #dbeafe;
+            color: #0c4a6e;
+        }
+
+        .type-badge-vector {
+            background-color: #e9d5ff;
+            color: #6b21a8;
+        }
+
+        .type-badge-embedding {
+            background-color: #fef3c7;
+            color: #78350f;
+        }
+
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-light);
+            padding: 24px;
+            border-top: 1px solid var(--border);
+            margin-top: 32px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* SETTINGS LAYOUT */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 32px;
+        }
+
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 14px;
+            font-size: 13px;
+            background-color: transparent;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-light);
+        }
+
+        .filter-btn.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .password-toggle {
+            position: relative;
+        }
+
+        .password-toggle input {
+            padding-right: 40px;
+        }
+
+        .toggle-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        @media (max-width: 1024px) {
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* RAG STYLES */
+        .rag-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .rag-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .step-indicator {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: white;
+            text-align: center;
+            line-height: 24px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .step-row {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background-color: #f8fafc;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .active-connections-box {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .active-connection-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #bbf7d0;
+        }
+
+        .active-connection-item:last-child {
+            border-bottom: none;
+        }
+
+        .active-connection-label {
+            font-size: 13px;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+
+        .active-connection-value {
+            font-size: 13px;
+            color: var(--success);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="navbar-left">
+            <div class="navbar-logo"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="pcI"><path d="M0,0 H100 V44 H49 V56 H100 V100 H0 Z"/></clipPath></defs><g clip-path="url(#pcI)"><circle cx="50" cy="50" r="40" fill="none" stroke="#334155" stroke-width="3" opacity="0.7"/><circle cx="50" cy="50" r="31" fill="none" stroke="#1e293b" stroke-width="3" opacity="0.8"/><circle cx="50" cy="50" r="22" fill="none" stroke="#0f172a" stroke-width="3" opacity="0.9"/></g><polygon points="85,43 94,50 85,57" fill="#087a6e"/><circle cx="50" cy="50" r="5.5" fill="#087a6e"/></svg></div>
+            <div class="brand-text"><span class="brand-name">avarna<span class="ai">.ai</span></span><span class="brand-sub">Privacy Gateway</span></div>
+            <div class="version-badge">v0.6.0</div>
+        </div>
+        <div class="navbar-right">
+            <div class="nav-tabs">
+                <div class="nav-tab active" data-tab="playground" onclick="switchTab('playground')">Playground</div>
+                <div class="nav-tab" data-tab="data" onclick="switchTab('data')">Knowledge Base</div>
+                <div class="nav-tab" data-tab="api" onclick="switchTab('api')">API</div>
+                <div class="nav-tab" data-tab="settings" onclick="switchTab('settings')">Settings</div>
+            </div>
+            <a href="http://localhost:8000/docs" target="_blank" class="swagger-link">Swagger Docs</a>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+
+        <!-- PLAYGROUND TAB -->
+        <div id="tab-playground" class="tab-panel" style="display: block;">
+            <div class="section">
+                <div class="stats-bar">
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-sessions">0</div>
+                        <div class="stat-label">Active Sessions</div>
+                    </div>
+                    <div class="stat-item">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="stat-value" style="margin-bottom: 0;">✓</span>
+                            <span id="stat-engine" class="badge badge-success">Detection Engine</span>
+                        </div>
+                        <div class="stat-label">Status: Online</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="card">
+                    <label class="label">Enter your query</label>
+                    <textarea id="playground-input" placeholder="e.g., What is David Kim's diagnosis? / Summarize John Smith's contact details..."></textarea>
+                    <div style="display:flex; gap:12px; margin-top:12px; align-items:center; flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="runPlayground()" id="playground-send-btn">Send</button>
+                        <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+
+                        <!-- Vector DB toggle -->
+                        <div style="margin-left:auto; display:flex; align-items:center; gap:8px; background:var(--bg); padding:6px 14px; border-radius:8px; border:1px solid var(--border);">
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text-dark);margin:0;">
+                                <input type="checkbox" id="use-vectordb" onchange="onVectorDBToggle()" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
+                                Use Vector DB
+                            </label>
+                            <div id="vectordb-options" style="display:none; align-items:center; gap:8px;">
+                                <label style="font-size:12px;color:var(--text-light);margin:0;">Top-K:</label>
+                                <input type="number" id="rag-topk" value="5" min="1" max="20" style="width:55px;padding:4px 6px;font-size:12px;">
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:6px; margin-top:8px;">
+                        <span style="font-size:11px;color:var(--text-light);margin-right:4px;">Samples:</span>
+                        <button class="sample-btn" onclick="loadSample(0)" style="font-size:11px;padding:3px 8px;">Contact Info</button>
+                        <button class="sample-btn" onclick="loadSample(1)" style="font-size:11px;padding:3px 8px;">Medical Record</button>
+                        <button class="sample-btn" onclick="loadSample(2)" style="font-size:11px;padding:3px 8px;">Payment Data</button>
+                        <button class="sample-btn" onclick="loadSample(3)" style="font-size:11px;padding:3px 8px;">Employee Record</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Response -->
+            <div class="section hidden" id="playground-response-section">
+                <div class="card" style="margin-bottom:12px;">
+                    <div class="card-title" style="color:var(--success);">Response</div>
+                    <div class="output-box" id="playground-response" style="font-size:15px;white-space:pre-wrap;"></div>
+                </div>
+
+                <!-- Expandable Audit Trail -->
+                <details style="margin-bottom:12px;">
+                    <summary style="cursor:pointer;font-weight:600;color:var(--primary);padding:8px 0;">View Privacy Audit Trail</summary>
+
+                    <!-- Direct LLM audit fields -->
+                    <div id="audit-direct" style="display:none;">
+                        <div class="card" style="margin-top:8px;margin-bottom:8px;">
+                            <div class="card-title">PII Detected in Input</div>
+                            <div class="output-box" id="pii-highlighted"></div>
+                        </div>
+                        <div class="card" style="margin-bottom:8px;">
+                            <div class="card-title">Masked Text (sent to LLM — no real PII)</div>
+                            <div class="output-box" id="masked-output"></div>
+                        </div>
+                        <div class="card" style="margin-bottom:8px;">
+                            <div class="card-title">Token Mapping</div>
+                            <div id="token-mappings"></div>
+                        </div>
+                        <div class="card" style="margin-bottom:8px;">
+                            <div class="card-title">LLM Response (still masked)</div>
+                            <div class="output-box" id="llm-masked-response"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Flow Steps</div>
+                            <div id="flow-steps"></div>
+                        </div>
+                    </div>
+
+                    <!-- RAG audit fields -->
+                    <div id="audit-rag" style="display:none;">
+                        <div class="card" style="margin-top:8px;margin-bottom:8px;">
+                            <div class="card-title">Retrieved Context Chunks</div>
+                            <div class="output-box" id="rag-context-chunks"></div>
+                        </div>
+                        <div class="card" style="margin-bottom:8px;">
+                            <div class="card-title">Masked Query (sent to LLM)</div>
+                            <div class="output-box" id="rag-masked-query"></div>
+                        </div>
+                        <div class="card" style="margin-bottom:8px;">
+                            <div class="card-title">Masked Context (sent to LLM)</div>
+                            <div class="output-box" id="rag-masked-context"></div>
+                        </div>
+                        <div class="card" style="margin-bottom:8px;">
+                            <div class="card-title">LLM Response (still masked)</div>
+                            <div class="output-box" id="rag-llm-response"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Pipeline Log (Full Step-by-Step Trace)</div>
+                            <div id="rag-pipeline-log"></div>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="footer">
+                Avarna.ai — PII Data Protection Gateway · Your data never leaves your perimeter.
+            </div>
+        </div>
+
+        <!-- DATA TAB (Ingestion + Vector Store Status) -->
+        <div id="tab-data" class="tab-panel">
+            <!-- Vector Store Status -->
+            <div class="section">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <h3 class="section-title" style="margin-bottom:0;">Vector Store Status</h3>
+                    <button onclick="clearVectorStore()" style="padding:6px 14px;font-size:12px;background:var(--danger, #dc3545);color:#fff;border:none;border-radius:6px;cursor:pointer;" title="Delete all vectors (required when switching embedding models)">Clear All Vectors</button>
+                </div>
+                <div class="card" id="rag-store-status" style="margin-top:10px;">
+                    <span style="color:var(--text-light);">Loading vector store stats...</span>
+                </div>
+            </div>
+
+            <!-- Metadata Service (PostgreSQL) Status -->
+            <div class="section">
+                <h3 class="section-title" style="margin-bottom:0;">Metadata Service (PostgreSQL)</h3>
+                <div class="card" id="metadata-status" style="margin-top:10px;">
+                    <span style="color:var(--text-light);">Checking metadata service...</span>
+                </div>
+            </div>
+
+            <!-- Knowledge Graph (Apache AGE) -->
+            <div class="section">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <h3 class="section-title" style="margin-bottom:0;">Identity Knowledge Graph</h3>
+                    <div style="display:flex;gap:8px;">
+                        <button class="btn btn-small btn-secondary" onclick="loadGraphVisualization()" style="padding:6px 14px;font-size:12px;">Refresh Graph</button>
+                    </div>
+                </div>
+                <div class="card" id="graph-status" style="margin-top:10px;">
+                    <span style="color:var(--text-light);">Checking knowledge graph...</span>
+                </div>
+                <div class="card" id="graph-container" style="margin-top:10px;padding:0;overflow:hidden;display:none;position:relative;">
+                    <div id="graph-legend" style="position:absolute;top:10px;left:10px;background:rgba(255,255,255,0.92);border-radius:8px;padding:10px 14px;font-size:11px;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,0.1);"></div>
+                    <svg id="graph-svg" width="100%" height="500"></svg>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3 class="section-title">Document Ingestion</h3>
+                <p style="color: var(--text-light); font-size: 13px; margin-bottom: 16px;">
+                    Upload documents to parse, chunk, embed, and store in your vector DB. Documents stay inside the perimeter — only masked queries cross the boundary to LLMs.
+                </p>
+                <div class="flow-diagram">
+                    <div class="flow-step"><div class="flow-box">Upload</div><div style="font-size:11px;color:var(--text-light);">PDF, DOCX, CSV, TXT</div></div>
+                    <div class="flow-arrow">&rarr;</div>
+                    <div class="flow-step"><div class="flow-box">Parse</div><div style="font-size:11px;color:var(--text-light);">Extract text</div></div>
+                    <div class="flow-arrow">&rarr;</div>
+                    <div class="flow-step"><div class="flow-box">Chunk</div><div style="font-size:11px;color:var(--text-light);">Split segments</div></div>
+                    <div class="flow-arrow">&rarr;</div>
+                    <div class="flow-step"><div class="flow-box">Embed</div><div style="font-size:11px;color:var(--text-light);">Generate vectors</div></div>
+                    <div class="flow-arrow">&rarr;</div>
+                    <div class="flow-step"><div class="flow-box">Store</div><div style="font-size:11px;color:var(--text-light);">Vector DB</div></div>
+                    <div class="flow-arrow">&rarr;</div>
+                    <div class="flow-step"><div class="flow-box" style="background:var(--secondary, #6c757d);">Persist</div><div style="font-size:11px;color:var(--text-light);">PostgreSQL</div></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                    <!-- Upload Card -->
+                    <div class="card">
+                        <div class="card-title">Upload Document</div>
+                        <div style="margin-bottom: 14px;">
+                            <label class="label">File</label>
+                            <input type="file" id="ingest-file" accept=".pdf,.docx,.csv,.tsv,.json,.jsonl,.txt,.md"
+                                   style="width:100%;padding:10px;background:var(--bg);border:1px dashed var(--border);border-radius:8px;color:var(--text-dark);font-size:13px;">
+                            <div style="font-size:11px;color:var(--text-light);margin-top:4px;">
+                                Supported: PDF, DOCX, CSV, TSV, JSON, JSONL, TXT, MD
+                            </div>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+                            <div>
+                                <label class="label">Strategy</label>
+                                <select id="ingest-strategy" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text-dark);font-size:13px;">
+                                    <option value="auto" selected>Auto-detect (recommended)</option>
+                                    <option value="record">Record (structured data)</option>
+                                    <option value="sentence">Sentence (articles/prose)</option>
+                                    <option value="paragraph">Paragraph (sectioned docs)</option>
+                                    <option value="fixed">Fixed size</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="label">Chunk Size</label>
+                                <input type="number" id="ingest-chunk-size" value="500" min="100" max="4000"
+                                       style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text-dark);font-size:13px;">
+                            </div>
+                            <div>
+                                <label class="label">Overlap</label>
+                                <input type="number" id="ingest-overlap" value="50" min="0" max="200"
+                                       style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text-dark);font-size:13px;">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="ingestFile()" style="width:100%;">
+                            <span id="btn-ingest-text">Upload &amp; Ingest</span>
+                            <span id="btn-ingest-spinner" class="spinner" style="display:none;width:16px;height:16px;border-width:2px;"></span>
+                        </button>
+                    </div>
+
+                    <!-- Paste Text Card -->
+                    <div class="card">
+                        <div class="card-title">Paste Text</div>
+                        <div style="margin-bottom: 14px;">
+                            <label class="label">Raw Text Content</label>
+                            <textarea id="ingest-text" placeholder="Paste document text here..." style="min-height:140px;"></textarea>
+                        </div>
+                        <div style="margin-bottom: 14px;">
+                            <label class="label">Source Name</label>
+                            <input type="text" id="ingest-source-name" placeholder="e.g. hr_records.csv"
+                                   style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text-dark);font-size:13px;">
+                        </div>
+                        <button class="btn btn-secondary" onclick="ingestText()" style="width:100%;">Ingest Text</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ingestion Config -->
+            <div class="section">
+                <div class="card" style="padding: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <span style="font-weight:600;color:var(--text-dark);font-size:14px;">Pipeline Config</span>
+                            <span id="ingest-config-info" style="color:var(--text-light);font-size:12px;margin-left:12px;">Loading...</span>
+                        </div>
+                        <button class="btn btn-small btn-secondary" onclick="loadIngestConfig()">Refresh</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="section hidden" id="ingest-result-section">
+                <h3 class="section-title">Ingestion Result</h3>
+                <div class="card">
+                    <div id="ingest-result"></div>
+                </div>
+            </div>
+
+            <!-- Chunks Preview -->
+            <div class="section hidden" id="ingest-chunks-section">
+                <h3 class="section-title">Chunks Preview</h3>
+                <div class="card">
+                    <div id="ingest-chunks-list"></div>
+                </div>
+            </div>
+
+            <!-- Ingested Documents List -->
+            <div class="section">
+                <h3 class="section-title">Ingested Documents</h3>
+                <div class="card">
+                    <div id="ingested-docs-list" style="color:var(--text-light);font-size:13px;">No documents ingested yet.</div>
+                </div>
+            </div>
+
+            <div class="footer">
+                Avarna.ai — PII Data Protection Gateway · Your data never leaves your perimeter.
+            </div>
+        </div>
+
+        <!-- API TAB -->
+        <div id="tab-api" class="tab-panel">
+            <div class="section">
+                <h3 class="section-title">Core Endpoints</h3>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">POST /mask</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Mask PII in input text
+                        </p>
+                        <code style="font-size: 12px; color: var(--text-dark);">{ "text": "..." }</code>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">POST /unmask</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Restore original PII from tokens
+                        </p>
+                        <code style="font-size: 12px; color: var(--text-dark);">{ "text": "...", "mappings": {} }</code>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">POST /process</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Full round-trip masking + LLM + unmasking
+                        </p>
+                        <code style="font-size: 12px; color: var(--text-dark);">{ "text": "...", "prompt": "..." }</code>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">POST /rag/process</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            RAG pipeline with masking
+                        </p>
+                        <code style="font-size: 12px; color: var(--text-dark);">{ "query": "...", "docs": [] }</code>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">GET /health</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Service health check
+                        </p>
+                        <code style="font-size: 12px; color: var(--text-dark);">Returns: { "status": "ok" }</code>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">GET /stats</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            System statistics
+                        </p>
+                        <code style="font-size: 12px; color: var(--text-dark);">Returns: { "sessions": 0, ... }</code>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3 class="section-title">Session Management</h3>
+                <div class="card">
+                    <div class="card-title">DELETE /session/{id}</div>
+                    <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                        Clear session and token mappings
+                    </p>
+                    <code style="font-size: 12px; color: var(--text-dark);">Params: id (session identifier)</code>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3 class="section-title">Knowledge Graph (Apache AGE)</h3>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">GET /graph/status</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Check knowledge graph availability + node/edge counts
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">GET /graph/session/{id}</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Get full graph for a session (nodes + edges for visualization)
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">GET /graph/person/{name}</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Multi-hop person query — all relationships
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">GET /graph/all</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Combined graph across all sessions
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3 class="section-title">Connection Endpoints</h3>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">GET /connections</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            List all connections
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">POST /connections</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Create new connection
+                        </p>
+                        <code style="font-size: 12px; color: var(--text-dark);">{ "name": "...", "type": "..." }</code>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">PUT /connections/{id}</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Update connection
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">DELETE /connections/{id}</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Delete connection
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">POST /connections/{id}/activate</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Activate connection
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">POST /connections/{id}/test</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Test connection
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">GET /connections/active/summary</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            Active connections summary
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">GET /providers</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">
+                            List available providers
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <p style="font-size: 13px; color: var(--text-light);">
+                    Full API documentation available at <a href="http://localhost:8000/docs" target="_blank" style="color: var(--primary); text-decoration: none; font-weight: 500;">Swagger UI</a>
+                </p>
+            </div>
+
+            <div class="footer">
+                Avarna.ai — PII Data Protection Gateway · Your data never leaves your perimeter.
+            </div>
+        </div>
+
+        <!-- SETTINGS TAB -->
+        <div id="tab-settings" class="tab-panel">
+            <div class="settings-grid">
+                <div class="left-column">
+                    <div class="card">
+                        <h3 class="section-title">Add Connection</h3>
+
+                        <div class="form-group">
+                            <label class="label">Connection Name</label>
+                            <input type="text" id="conn-name" placeholder="My LLM Provider">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="label">Type</label>
+                            <select id="conn-type" onchange="onTypeChange()">
+                                <option value="">Select type...</option>
+                                <option value="llm">LLM Provider</option>
+                                <option value="vector_db">Vector Database</option>
+                                <option value="embedding">Embedding Model</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="label">Provider</label>
+                            <select id="conn-provider" onchange="onProviderChange()">
+                                <option value="">Select provider...</option>
+                            </select>
+                        </div>
+
+                        <!-- Provider description hint -->
+                        <div id="conn-provider-desc" style="display:none; padding:8px 12px; margin-bottom:12px; background:#f0f9ff; border-left:3px solid var(--primary); border-radius:4px; font-size:13px; color:var(--text-light);"></div>
+
+                        <div class="form-group" id="conn-key-group">
+                            <label class="label">API Key</label>
+                            <div class="password-toggle">
+                                <input type="password" id="conn-key" placeholder="sk-...">
+                                <button class="toggle-btn" onclick="toggleKeyVisibility()">👁</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="conn-endpoint-group">
+                            <label class="label">Endpoint / URL</label>
+                            <input type="text" id="conn-endpoint" placeholder="https://api.provider.com">
+                        </div>
+
+                        <div class="form-group" id="conn-model-group">
+                            <label class="label">Model</label>
+                            <div id="conn-model-container">
+                                <input type="text" id="conn-model" placeholder="gpt-4, claude-3, etc.">
+                            </div>
+                        </div>
+
+                        <!-- Dynamic extra fields container (collection, namespace, index, etc.) -->
+                        <div id="conn-extra-fields"></div>
+
+                        <!-- Install hint for self-hosted DBs -->
+                        <div id="conn-install-hint" style="display:none; padding:6px 12px; margin-bottom:12px; background:#f5f5f5; border-radius:4px; font-size:12px; font-family:monospace; color:var(--text-light);"></div>
+
+                        <div class="form-group">
+                            <button class="btn btn-primary" onclick="createConnection()">Add Connection</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="section-title">Active Connections</h3>
+                        <div class="active-connections-box" id="active-summary">
+                            <div class="active-connection-item">
+                                <span class="active-connection-label">LLM Provider</span>
+                                <span class="active-connection-value">None</span>
+                            </div>
+                            <div class="active-connection-item">
+                                <span class="active-connection-label">Vector DB</span>
+                                <span class="active-connection-value">None</span>
+                            </div>
+                            <div class="active-connection-item">
+                                <span class="active-connection-label">Embedding</span>
+                                <span class="active-connection-value">None</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="right-column">
+                    <div class="card">
+                        <h3 class="section-title">Connections</h3>
+                        <div class="filter-buttons">
+                            <button class="filter-btn active" onclick="filterConnections('all')">All</button>
+                            <button class="filter-btn" onclick="filterConnections('llm')">LLM</button>
+                            <button class="filter-btn" onclick="filterConnections('vector_db')">Vector DB</button>
+                            <button class="filter-btn" onclick="filterConnections('embedding')">Embedding</button>
+                        </div>
+                    </div>
+                    <div id="connections-list"></div>
+                </div>
+            </div>
+
+            <div class="footer">
+                Avarna.ai — PII Data Protection Gateway · Your data never leaves your perimeter.
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== CONFIG ====================
+        const API = '/api/v1';
+        const SAMPLES = [
+            "Contact John Smith at john@acme.com or 555-123-4567. His SSN is 123-45-6789 and he lives at 42 Oak Street. Please schedule a callback.",
+            "Patient: Sarah Johnson (DOB: 03/15/1985). Medical record shows diagnosis at 192.168.1.100. Attending physician Dr. Michael Chen can be reached at mchen@hospital.org or 555-234-5678.",
+            "Process payment for Emily Davis (emily.davis@startup.io). Bank account routing: 021000021. Her card 4532-1234-5678-9012 was declined. Contact support at 555-345-6789. Office at 200 Market Street.",
+            "Employee: Robert Williams (robert.w@company.com). SSN: 987-65-4321. Emergency contact: Lisa Williams at 555-456-7890. Address: 1500 Broadway Ave. Started on 06/01/2020."
+        ];
+        let currentConnections = [];
+        let providersData = {};   // flat dict: { "openai": {name, type, fields, defaults, models}, ... }
+        let currentFilter = 'all';
+
+        // ==================== TAB SWITCHING ====================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + tabName).style.display = 'block';
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            if (tabName === 'data') { loadRAGStats(); loadMetadataStatus(); loadGraphStatus(); }
+        }
+
+        // ==================== PLAYGROUND FUNCTIONS ====================
+        function loadSample(index) {
+            document.getElementById('playground-input').value = SAMPLES[index];
+        }
+
+        function clearAll() {
+            document.getElementById('playground-input').value = '';
+            const el = document.getElementById('playground-response-section');
+            if (el) el.classList.add('hidden');
+        }
+
+        function tokenBadge(text, entities) {
+            let html = text;
+            if (!entities) return html;
+            for (const e of entities) {
+                html = html.replaceAll(e.token, `<span class="token-badge">${e.token}</span>`);
+            }
+            return html;
+        }
+
+        function highlightPII(text, entities) {
+            if (!entities || entities.length === 0) return text;
+            const sorted = [...entities].sort((a, b) => b.start - a.start);
+            let result = text;
+            for (const e of sorted) {
+                const cls = 'pii-' + e.category.toLowerCase();
+                const label = `<span class="${cls}" title="${e.category} (${e.sensitivity})">${e.original_value}</span>`;
+                result = result.slice(0, e.start) + label + result.slice(e.end);
+            }
+            return result;
+        }
+
+        function renderEntityTable(entities, targetId) {
+            const el = document.getElementById(targetId);
+            if (!el) return;
+            if (!entities || entities.length === 0) {
+                el.innerHTML = '<p style="color: var(--text-light); font-size: 13px;">No PII detected</p>';
+                return;
+            }
+            let html = '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+            html += '<tr style="border-bottom:1px solid var(--border);"><th style="text-align:left;padding:6px 8px;color:var(--text-light);font-weight:600;">Token</th><th style="text-align:left;padding:6px 8px;color:var(--text-light);font-weight:600;">Original</th><th style="text-align:left;padding:6px 8px;color:var(--text-light);font-weight:600;">Category</th><th style="text-align:left;padding:6px 8px;color:var(--text-light);font-weight:600;">Sensitivity</th></tr>';
+            entities.forEach(e => {
+                html += `<tr style="border-bottom:1px solid #f1f5f9;">
+                    <td style="padding:6px 8px;"><span class="token-badge">${e.token}</span></td>
+                    <td style="padding:6px 8px;color:var(--text-dark);">${e.original_value}</td>
+                    <td style="padding:6px 8px;"><span class="badge badge-primary">${e.category}</span></td>
+                    <td style="padding:6px 8px;"><span class="badge badge-${e.sensitivity === 'critical' ? 'danger' : e.sensitivity === 'high' ? 'warning' : 'success'}">${e.sensitivity}</span></td>
+                </tr>`;
+            });
+            html += '</table>';
+            el.innerHTML = html;
+        }
+
+        function renderFlowSteps(steps, targetId) {
+            const el = document.getElementById(targetId || 'flow-steps');
+            if (!el || !steps) return;
+            el.innerHTML = steps.map(step => {
+                const isIndent = step.startsWith('   ');
+                if (isIndent) return `<div style="padding:3px 0 3px 40px;color:var(--text-light);font-size:12px;font-family:monospace;">${step}</div>`;
+                return `<div class="step-row"><span class="step-indicator" style="background:var(--success);color:white;">&#10003;</span><span style="font-size:13px;">${step}</span></div>`;
+            }).join('');
+        }
+
+        function onVectorDBToggle() {
+            const checked = document.getElementById('use-vectordb').checked;
+            document.getElementById('vectordb-options').style.display = checked ? 'flex' : 'none';
+        }
+
+        async function runPlayground() {
+            const text = document.getElementById('playground-input').value.trim();
+            if (!text) return;
+
+            const useVectorDB = document.getElementById('use-vectordb').checked;
+            const btn = document.getElementById('playground-send-btn');
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+
+            // Show response section with loading state
+            document.getElementById('playground-response-section').classList.remove('hidden');
+            document.getElementById('audit-direct').style.display = 'none';
+            document.getElementById('audit-rag').style.display = 'none';
+
+            if (useVectorDB) {
+                document.getElementById('playground-response').innerHTML = '<span style="color:var(--text-light);">Embedding → Vector Search → Masking PII → LLM → Unmasking...</span>';
+                await runPlaygroundRAG(text);
+            } else {
+                document.getElementById('playground-response').innerHTML = '<span style="color:var(--text-light);">Masking PII → LLM → Unmasking...</span>';
+                await runPlaygroundDirect(text);
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Send';
+            fetchStats();
+        }
+
+        async function runPlaygroundDirect(text) {
+            try {
+                const res = await fetch(`${API}/process`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, llm_provider: '' })
+                });
+                const data = await res.json();
+
+                document.getElementById('playground-response').innerHTML = escapeHtml(data.final_response);
+                document.getElementById('audit-direct').style.display = 'block';
+
+                // Audit trail
+                document.getElementById('masked-output').innerHTML = tokenBadge(data.masked_text, data.pii_entities);
+                if (data.pii_entities && data.pii_entities.length > 0) {
+                    document.getElementById('pii-highlighted').innerHTML = highlightPII(text, data.pii_entities);
+                    renderEntityTable(data.pii_entities, 'token-mappings');
+                } else {
+                    document.getElementById('pii-highlighted').innerHTML = '<span style="color:var(--text-light);">No PII detected</span>';
+                    document.getElementById('token-mappings').innerHTML = '<span style="color:var(--text-light);">No tokens</span>';
+                }
+                document.getElementById('llm-masked-response').innerHTML = tokenBadge(data.llm_response_masked, data.pii_entities);
+                renderFlowSteps(data.flow_steps, 'flow-steps');
+            } catch (err) {
+                document.getElementById('playground-response').innerHTML = `<span style="color:var(--danger);">Error: ${err.message}</span>`;
+            }
+        }
+
+        async function runPlaygroundRAG(text) {
+            const topK = parseInt(document.getElementById('rag-topk').value) || 5;
+            try {
+                const res = await fetch(`${API}/rag/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: text, top_k: topK })
+                });
+                const data = await res.json();
+
+                if (data.error) {
+                    document.getElementById('playground-response').innerHTML = `<span style="color:var(--danger);">${escapeHtml(data.error)}</span>`;
+                    if (data.pipeline_log) { document.getElementById('audit-rag').style.display = 'block'; renderPipelineLog(data.pipeline_log); }
+                    return;
+                }
+
+                document.getElementById('playground-response').innerHTML = escapeHtml(data.final_response || 'No response');
+                document.getElementById('audit-rag').style.display = 'block';
+
+                // Context chunks
+                if (data.context_chunks && data.context_chunks.length > 0) {
+                    let ctxHtml = '';
+                    data.context_chunks.forEach((c, i) => {
+                        const scoreColor = c.score > 0.8 ? 'var(--success)' : c.score > 0.5 ? 'var(--warning)' : 'var(--danger)';
+                        ctxHtml += `<div style="margin-bottom:8px;padding:8px;background:#f8fafc;border-radius:4px;border-left:3px solid ${scoreColor};">
+                            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                                <span><strong>Chunk ${i+1}</strong> — <code>${escapeHtml(c.source || 'unknown')}</code>${c.page ? ` (Page ${c.page})` : ''}</span>
+                                <span style="color:${scoreColor};font-weight:600;">${(c.score*100).toFixed(1)}%</span>
+                            </div>
+                            <div style="font-size:13px;white-space:pre-wrap;">${escapeHtml(c.content.substring(0, 300))}${c.content.length > 300 ? '...' : ''}</div>
+                        </div>`;
+                    });
+                    document.getElementById('rag-context-chunks').innerHTML = ctxHtml;
+                } else {
+                    document.getElementById('rag-context-chunks').innerHTML = '<span style="color:var(--warning);">No context chunks retrieved</span>';
+                }
+
+                document.getElementById('rag-masked-query').textContent = data.masked_query || text;
+                document.getElementById('rag-masked-context').textContent = data.masked_context_preview || '';
+                document.getElementById('rag-llm-response').textContent = data.llm_masked_response || '';
+                if (data.pipeline_log) renderPipelineLog(data.pipeline_log);
+
+                loadRAGStats();
+            } catch (err) {
+                document.getElementById('playground-response').innerHTML = `<span style="color:var(--danger);">Error: ${err.message}</span>`;
+            }
+        }
+
+        async function fetchStats() {
+            try {
+                const res = await fetch(`${API}/stats`);
+                const data = await res.json();
+                const el = document.getElementById('stat-sessions');
+                if (el) el.textContent = data.active_sessions || 0;
+            } catch (e) {}
+            try {
+                const res = await fetch(`${API}/health`);
+                const data = await res.json();
+                const el = document.getElementById('stat-engine');
+                if (el) el.textContent = data.detection_engine || 'regex';
+            } catch (e) {}
+        }
+
+        // ==================== RAG FUNCTIONS ====================
+        // ==================== RAG FUNCTIONS ====================
+
+        async function loadRAGStats() {
+            try {
+                const res = await fetch(`${API}/rag/stats`);
+                const data = await res.json();
+                const el = document.getElementById('rag-store-status');
+                if (data.available) {
+                    let html = `<div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;">
+                        <span class="badge badge-success">${data.backend || 'Vector DB'} Connected</span>
+                        <span><strong>${data.total_vectors || 0}</strong> vectors</span>
+                        <span><strong>${data.total_documents || 0}</strong> documents</span>
+                        <span>Collection: <code>${data.collection || 'privacy_gateway'}</code></span>
+                    </div>`;
+                    if (data.documents && data.documents.length > 0) {
+                        html += '<div style="margin-top:10px;font-size:13px;color:var(--text-light);">';
+                        data.documents.forEach(d => {
+                            html += `<div style="margin:3px 0;">• <strong>${d.source || d.doc_id}</strong> — ${d.chunk_count} chunks</div>`;
+                        });
+                        html += '</div>';
+                    }
+                    el.innerHTML = html;
+                } else {
+                    el.innerHTML = `<span class="badge badge-warning">${data.backend || 'Vector DB'} — Not Connected</span> <span style="color:var(--text-light);margin-left:8px;">${data.error || 'Configure a Vector Database in Settings'}</span>`;
+                }
+            } catch (e) {
+                document.getElementById('rag-store-status').innerHTML = '<span class="badge badge-danger">Error</span> Could not load stats';
+            }
+        }
+
+        async function loadMetadataStatus() {
+            const el = document.getElementById('metadata-status');
+            if (!el) return;
+            try {
+                const res = await fetch(`${API}/metadata/status`);
+                const data = await res.json();
+                if (data.status === 'connected') {
+                    const tables = data.tables || {};
+                    el.innerHTML = `<div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;">
+                        <span class="badge badge-success">PostgreSQL Connected</span>
+                        <span><strong>${tables.parent_chunks || 0}</strong> parent chunks</span>
+                        <span><strong>${tables.chunk_metadata || 0}</strong> chunk records</span>
+                        <span><strong>${tables.identity_clusters || 0}</strong> identity clusters</span>
+                        <span><strong>${tables.ingestion_log || 0}</strong> ingestion logs</span>
+                    </div>`;
+                } else {
+                    el.innerHTML = `<span class="badge badge-warning">PostgreSQL — Not Connected</span>
+                        <span style="color:var(--text-light);margin-left:8px;">
+                            Gateway operates with in-memory fallback. Run <code>docker-compose up</code> to enable PostgreSQL.
+                        </span>`;
+                }
+            } catch (e) {
+                el.innerHTML = '<span class="badge badge-warning">PostgreSQL — Not Available</span> <span style="color:var(--text-light);margin-left:8px;">In-memory mode active</span>';
+            }
+        }
+
+        async function clearVectorStore() {
+            if (!confirm('This will delete ALL vectors from the store.\n\nYou will need to re-ingest your documents after clearing.\n\nProceed?')) return;
+            try {
+                const res = await fetch(`${API}/rag/clear`, { method: 'DELETE' });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`Cleared ${data.removed || 0} vectors. Please re-ingest your documents.`);
+                    loadRAGStats();
+                } else {
+                    alert('Failed: ' + (data.detail || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Error clearing vector store: ' + e.message);
+            }
+        }
+
+        function renderPipelineLog(steps) {
+            const el = document.getElementById('rag-pipeline-log');
+            if (!steps || steps.length === 0) { el.innerHTML = '<em>No log</em>'; return; }
+
+            let html = '<div style="font-family:monospace;font-size:12px;">';
+            steps.forEach(s => {
+                const hasViolations = s.relationship_violations && s.relationship_violations.length > 0;
+                const hasError = s.error || s.skipped || hasViolations;
+                const icon = hasError ? '⚠' : '✓';
+                const color = hasError ? 'var(--warning)' : 'var(--success)';
+                const bg = hasError ? '#fef3c7' : '#f0fdf4';
+
+                html += `<div style="background:${bg};border-left:3px solid ${color};padding:8px 12px;margin-bottom:6px;border-radius:4px;">`;
+                html += `<div style="font-weight:600;color:${color};margin-bottom:4px;">${icon} Step ${s.step}: ${escapeHtml(s.name)}</div>`;
+                html += `<div style="color:#475569;margin-bottom:4px;">${escapeHtml(s.detail || '')}</div>`;
+
+                // Special rendering for Identity Graph step
+                if (s.name === 'Identity Graph' && s.identities && s.identities.length > 0) {
+                    html += renderIdentityCards(s.identities, s.relationship_violations || []);
+                }
+
+                // Show key details as collapsed JSON
+                const details = Object.assign({}, s);
+                delete details.step; delete details.name; delete details.detail;
+                if (Object.keys(details).length > 0) {
+                    html += `<details style="margin-top:4px;"><summary style="cursor:pointer;color:#6366f1;font-size:11px;">Show details</summary>`;
+                    html += `<pre style="margin:4px 0;padding:6px;background:#f8fafc;border-radius:3px;overflow-x:auto;font-size:11px;max-height:300px;overflow-y:auto;">${escapeHtml(JSON.stringify(details, null, 2))}</pre>`;
+                    html += `</details>`;
+                }
+                html += `</div>`;
+            });
+            html += '</div>';
+            el.innerHTML = html;
+        }
+
+        function renderIdentityCards(identities, violations) {
+            const riskColors = { critical: '#dc2626', high: '#ea580c', medium: '#d97706', low: '#16a34a' };
+            let html = '<div style="display:grid;gap:8px;margin:8px 0;">';
+            identities.forEach(id => {
+                const riskColor = riskColors[id.risk_score] || '#6b7280';
+                html += `<div style="background:white;border:1px solid #e2e8f0;border-radius:6px;padding:10px;font-family:sans-serif;">`;
+                html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">`;
+                html += `<span style="font-weight:600;font-size:13px;color:#1e293b;">${escapeHtml(id.identity)}</span>`;
+                html += `<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${riskColor}15;color:${riskColor};font-weight:600;text-transform:uppercase;">${id.risk_score} risk</span>`;
+                html += `</div>`;
+                if (id.attributes && Object.keys(id.attributes).length > 0) {
+                    html += '<div style="font-size:11px;color:#475569;">';
+                    for (const [cat, tokens] of Object.entries(id.attributes)) {
+                        const tokenList = Array.isArray(tokens) ? tokens.join(', ') : tokens;
+                        html += `<div style="margin:2px 0;"><span style="color:#6366f1;font-weight:500;">${cat}:</span> ${escapeHtml(tokenList)}</div>`;
+                    }
+                    html += '</div>';
+                } else {
+                    html += '<div style="font-size:11px;color:#94a3b8;">No linked attributes</div>';
+                }
+                html += '</div>';
+            });
+
+            if (violations.length > 0) {
+                html += '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px;margin-top:4px;">';
+                html += '<div style="font-weight:600;color:#dc2626;font-size:12px;margin-bottom:4px;">Relationship Violations Detected</div>';
+                violations.forEach(v => {
+                    html += `<div style="font-size:11px;color:#991b1b;margin:2px 0;">${escapeHtml(v.issue)}</div>`;
+                });
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==================== SETTINGS FUNCTIONS ====================
+        async function loadProviders() {
+            try {
+                const res = await fetch(`${API}/providers`);
+                providersData = await res.json();
+                onTypeChange();
+            } catch (e) { console.error('Failed to load providers:', e); }
+        }
+
+        function onTypeChange() {
+            const type = document.getElementById('conn-type').value;
+            const sel = document.getElementById('conn-provider');
+            sel.innerHTML = '<option value="">Select provider...</option>';
+            for (const [key, config] of Object.entries(providersData)) {
+                if (config.type === type) {
+                    const opt = document.createElement('option');
+                    opt.value = key;
+                    opt.textContent = config.name;
+                    sel.appendChild(opt);
+                }
+            }
+            onProviderChange();
+        }
+
+        function onProviderChange() {
+            const provider = document.getElementById('conn-provider').value;
+            const config = providersData[provider];
+            const type = document.getElementById('conn-type').value;
+
+            const descEl = document.getElementById('conn-provider-desc');
+            const hintEl = document.getElementById('conn-install-hint');
+            const extraContainer = document.getElementById('conn-extra-fields');
+            const keyGroup = document.getElementById('conn-key-group');
+            const endpointGroup = document.getElementById('conn-endpoint-group');
+            const modelGroup = document.getElementById('conn-model-group');
+
+            // Reset
+            descEl.style.display = 'none';
+            hintEl.style.display = 'none';
+            extraContainer.innerHTML = '';
+            keyGroup.style.display = 'block';
+            endpointGroup.style.display = 'block';
+            modelGroup.style.display = 'block';
+
+            if (!config) {
+                document.getElementById('conn-endpoint').value = '';
+                document.getElementById('conn-model').value = '';
+                return;
+            }
+
+            const defaults = config.defaults || {};
+            const fields = config.fields || [];
+
+            // Show/hide standard fields based on what the provider needs
+            keyGroup.style.display = fields.includes('api_key') ? 'block' : 'none';
+            endpointGroup.style.display = fields.includes('endpoint') ? 'block' : 'none';
+            modelGroup.style.display = fields.includes('model') ? 'block' : 'none';
+
+            // Fill defaults
+            document.getElementById('conn-endpoint').value = defaults.endpoint || '';
+            document.getElementById('conn-endpoint').placeholder = defaults.endpoint || 'https://...';
+
+            // Model field: use dropdown if provider has a models list, text input otherwise
+            const modelContainer = document.getElementById('conn-model-container');
+            const models = config.models || [];
+            if (models.length > 0) {
+                let selectHtml = '<select id="conn-model" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);">';
+                models.forEach(m => {
+                    const selected = m === (defaults.model || '') ? ' selected' : '';
+                    selectHtml += `<option value="${m}"${selected}>${m}</option>`;
+                });
+                selectHtml += '</select>';
+                modelContainer.innerHTML = selectHtml;
+            } else {
+                modelContainer.innerHTML = '<input type="text" id="conn-model" placeholder="model name">';
+                document.getElementById('conn-model').value = defaults.model || '';
+            }
+
+            // Auto-fill name
+            const nameEl = document.getElementById('conn-name');
+            if (!nameEl.value) nameEl.value = config.name;
+
+            // Provider description
+            if (config.description) {
+                descEl.textContent = config.description;
+                descEl.style.display = 'block';
+            }
+
+            // Install hint (for self-hosted DBs)
+            if (config.install_hint) {
+                hintEl.innerHTML = '<strong>Quick start:</strong> <code>' + config.install_hint + '</code>';
+                hintEl.style.display = 'block';
+            }
+
+            // Dynamic extra fields (collection, namespace, index_name, token, etc.)
+            const extraFields = config.extra_fields || [];
+            console.log('Provider:', provider, 'extra_fields:', extraFields);
+            extraFields.forEach(ef => {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                div.innerHTML = `
+                    <label class="label">${ef.label}</label>
+                    <input type="${ef.key === 'token' ? 'password' : 'text'}"
+                           class="conn-extra-input"
+                           data-key="${ef.key}"
+                           placeholder="${ef.placeholder || ''}"
+                           value="${ef.default || ''}">
+                `;
+                extraContainer.appendChild(div);
+            });
+        }
+
+        function toggleKeyVisibility() {
+            const inp = document.getElementById('conn-key');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+
+        async function createConnection() {
+            const name = document.getElementById('conn-name').value.trim();
+            const type = document.getElementById('conn-type').value;
+            const provider = document.getElementById('conn-provider').value;
+            const api_key = document.getElementById('conn-key').value;
+            const endpoint = document.getElementById('conn-endpoint').value.trim() || null;
+            const model = document.getElementById('conn-model').value.trim() || null;
+
+            if (!name || !provider) { alert('Please select a provider and enter a name'); return; }
+
+            // Collect extra fields into an object
+            const extra = {};
+            document.querySelectorAll('.conn-extra-input').forEach(inp => {
+                const val = inp.value.trim();
+                if (val) extra[inp.dataset.key] = val;
+            });
+
+            try {
+                const res = await fetch(`${API}/connections`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, type, provider, api_key: api_key || null, endpoint, model, extra })
+                });
+                if (res.ok) {
+                    // Reset form
+                    document.getElementById('conn-name').value = '';
+                    document.getElementById('conn-key').value = '';
+                    document.getElementById('conn-extra-fields').innerHTML = '';
+                    loadConnections();
+                } else {
+                    const err = await res.json();
+                    alert('Error: ' + (err.detail || 'Failed to create'));
+                }
+            } catch (e) { alert('Error: ' + e.message); }
+        }
+
+        async function loadConnections() {
+            try {
+                const res = await fetch(`${API}/connections`);
+                currentConnections = await res.json();
+                renderConnections();
+                loadActiveSummary();
+            } catch (e) { console.error('Load connections failed:', e); }
+        }
+
+        function filterConnections(type, btn) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderConnections();
+        }
+
+        function renderConnections() {
+            const container = document.getElementById('connections-list');
+            const conns = currentFilter === 'all' ? currentConnections : currentConnections.filter(c => c.type === currentFilter);
+
+            if (conns.length === 0) {
+                container.innerHTML = '<div class="card" style="padding:32px;text-align:center;color:var(--text-light);">No connections configured yet. Add one using the form.</div>';
+                return;
+            }
+            container.innerHTML = conns.map(c => {
+                const statusCls = (c.test_status||'').startsWith('success') ? 'active' : (c.test_status||'').startsWith('failed') ? 'failed' : 'inactive';
+                const statusText = statusCls === 'active' ? 'Connected' : statusCls === 'failed' ? 'Failed' : 'Untested';
+                const typeBadge = c.type === 'llm' ? 'type-badge-llm' : c.type === 'vector_db' ? 'type-badge-vector' : 'type-badge-embedding';
+                return `<div class="connection-card" style="${c.is_active ? 'border-left:3px solid var(--success);' : ''}">
+                    <div class="connection-info">
+                        <div class="connection-name">
+                            <span class="status-dot ${statusCls}"></span>
+                            ${c.name}
+                            ${c.is_active ? '<span class="badge badge-success" style="margin-left:8px;">Active</span>' : ''}
+                        </div>
+                        <div class="connection-meta">
+                            <span class="badge ${typeBadge}">${c.type.replace('_',' ')}</span>
+                            &nbsp;&middot;&nbsp; <strong>${c.provider}</strong>
+                            &nbsp;&middot;&nbsp; <code style="font-size:11px;color:var(--text-light);">${c.api_key_masked}</code>
+                        </div>
+                        ${c.model ? `<div class="connection-meta">Model: <code style="font-size:11px;">${c.model}</code></div>` : ''}
+                        ${c.endpoint ? `<div class="connection-meta">Endpoint: <code style="font-size:11px;">${c.endpoint.length > 45 ? c.endpoint.slice(0,45)+'...' : c.endpoint}</code></div>` : ''}
+                        ${c.extra && Object.keys(c.extra).length > 0 ? `<div class="connection-meta">${Object.entries(c.extra).map(([k,v]) => `<span style="margin-right:12px;">${k}: <code style="font-size:11px;">${v}</code></span>`).join('')}</div>` : ''}
+                        <div class="connection-meta" style="font-size:11px;color:var(--text-light);">
+                            Status: <span style="color:${statusCls==='active'?'var(--success)':statusCls==='failed'?'var(--danger)':'var(--text-light)'};">${statusText}</span>
+                            ${c.last_tested ? ' &middot; Tested: ' + new Date(c.last_tested).toLocaleString() : ''}
+                        </div>
+                    </div>
+                    <div class="connection-actions">
+                        <button class="btn btn-small btn-secondary" onclick="testConnection('${c.id}')">Test</button>
+                        ${!c.is_active ? `<button class="btn btn-small btn-primary" onclick="activateConnection('${c.id}')">Activate</button>` : ''}
+                        <button class="btn btn-small btn-danger" onclick="deleteConnection('${c.id}','${c.name.replace(/'/g,"\\'")}')">Delete</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function testConnection(connId) {
+            try {
+                const res = await fetch(`${API}/connections/${connId}/test`, { method: 'POST' });
+                const data = await res.json();
+                alert(data.success ? 'Connection successful: ' + data.message : 'Connection failed: ' + data.message);
+                loadConnections();
+            } catch (e) { alert('Test error: ' + e.message); }
+        }
+
+        async function activateConnection(connId) {
+            try {
+                await fetch(`${API}/connections/${connId}/activate`, { method: 'POST' });
+                loadConnections();
+            } catch (e) { alert('Activation failed: ' + e.message); }
+        }
+
+        async function deleteConnection(connId, connName) {
+            if (!confirm(`Delete connection "${connName}"?`)) return;
+            try {
+                await fetch(`${API}/connections/${connId}`, { method: 'DELETE' });
+                loadConnections();
+            } catch (e) { alert('Delete failed: ' + e.message); }
+        }
+
+        async function loadActiveSummary() {
+            try {
+                const res = await fetch(`${API}/connections/active/summary`);
+                const data = await res.json();
+                let html = '';
+                if (data.llm) html += `<div class="active-connection-item"><span class="active-connection-label">LLM</span><span class="active-connection-value">${data.llm.name} (${data.llm.model || data.llm.provider})</span></div>`;
+                if (data.vector_db) html += `<div class="active-connection-item"><span class="active-connection-label">Vector DB</span><span class="active-connection-value">${data.vector_db.name} (${data.vector_db.provider})</span></div>`;
+                if (data.embedding) html += `<div class="active-connection-item"><span class="active-connection-label">Embedding</span><span class="active-connection-value">${data.embedding.name} (${data.embedding.provider})</span></div>`;
+                if (!html) html = '<div style="color:var(--text-light);font-size:13px;">No active connections</div>';
+                document.getElementById('active-summary').innerHTML = html;
+            } catch (e) { console.error('Active summary failed:', e); }
+        }
+
+        // ==================== INGESTION FUNCTIONS ====================
+        async function ingestFile() {
+            const fileInput = document.getElementById('ingest-file');
+            if (!fileInput.files || !fileInput.files[0]) { alert('Please select a file'); return; }
+
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('chunk_strategy', document.getElementById('ingest-strategy').value);
+            formData.append('chunk_size', document.getElementById('ingest-chunk-size').value);
+            formData.append('chunk_overlap', document.getElementById('ingest-overlap').value);
+
+            document.getElementById('btn-ingest-text').style.display = 'none';
+            document.getElementById('btn-ingest-spinner').style.display = 'inline-block';
+
+            try {
+                const res = await fetch(`${API}/ingest/upload`, { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!res.ok) { alert('Error: ' + (data.detail || 'Ingestion failed')); return; }
+                renderIngestResult(data);
+                loadIngestedDocs();
+            } catch (e) { alert('Ingestion error: ' + e.message); }
+            finally {
+                document.getElementById('btn-ingest-text').style.display = 'inline';
+                document.getElementById('btn-ingest-spinner').style.display = 'none';
+            }
+        }
+
+        async function ingestText() {
+            const text = document.getElementById('ingest-text').value.trim();
+            if (!text) { alert('Please enter some text'); return; }
+
+            const formData = new FormData();
+            formData.append('text', text);
+            formData.append('source_name', document.getElementById('ingest-source-name').value.trim() || 'manual_input.txt');
+            formData.append('chunk_strategy', document.getElementById('ingest-strategy').value);
+            formData.append('chunk_size', document.getElementById('ingest-chunk-size').value);
+            formData.append('chunk_overlap', document.getElementById('ingest-overlap').value);
+
+            try {
+                const res = await fetch(`${API}/ingest/text`, { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!res.ok) { alert('Error: ' + (data.detail || 'Ingestion failed')); return; }
+                renderIngestResult(data);
+                loadIngestedDocs();
+            } catch (e) { alert('Error: ' + e.message); }
+        }
+
+        function renderIngestResult(data) {
+            const statusColor = data.status === 'success' ? 'var(--success)' : 'var(--warning)';
+            let html = `
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px;">
+                    <div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;">
+                        <div style="font-size:24px;font-weight:700;color:var(--primary);">${data.chunk_count}</div>
+                        <div style="font-size:11px;color:var(--text-light);">Chunks</div>
+                    </div>
+                    <div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;">
+                        <div style="font-size:24px;font-weight:700;color:var(--text-dark);">${(data.char_count/1000).toFixed(1)}k</div>
+                        <div style="font-size:11px;color:var(--text-light);">Characters</div>
+                    </div>
+                    <div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;">
+                        <div style="font-size:14px;font-weight:600;color:${statusColor};">${data.embedded ? 'Yes' : 'No'}</div>
+                        <div style="font-size:11px;color:var(--text-light);">Embedded</div>
+                    </div>
+                    <div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;">
+                        <div style="font-size:14px;font-weight:600;color:${statusColor};">${data.stored ? 'Yes' : 'No'}</div>
+                        <div style="font-size:11px;color:var(--text-light);">Stored</div>
+                    </div>
+                </div>
+                <div style="font-size:13px;color:var(--text-light);margin-bottom:8px;">
+                    <strong>Document:</strong> ${data.filename} (${data.format}) &nbsp;&middot;&nbsp;
+                    <strong>ID:</strong> <code>${data.document_id}</code> &nbsp;&middot;&nbsp;
+                    <strong>Embedding:</strong> ${data.embedding_provider} &nbsp;&middot;&nbsp;
+                    <strong>Vector DB:</strong> ${data.vector_db_provider || 'local_memory'}
+                </div>
+            `;
+            if (data.errors && data.errors.length > 0) {
+                html += `<div style="color:var(--danger);font-size:12px;margin-top:8px;">${data.errors.join('<br>')}</div>`;
+            }
+            document.getElementById('ingest-result').innerHTML = html;
+            document.getElementById('ingest-result-section').classList.remove('hidden');
+
+            // Show chunk previews
+            if (data.chunks && data.chunks.length > 0) {
+                let chunksHtml = '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+                chunksHtml += '<tr style="border-bottom:1px solid var(--border);"><th style="text-align:left;padding:6px;">Index</th><th style="text-align:left;padding:6px;">Page</th><th style="text-align:left;padding:6px;">Chars</th><th style="text-align:left;padding:6px;">Preview</th></tr>';
+                data.chunks.forEach(c => {
+                    chunksHtml += `<tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:6px;font-weight:600;">${c.index}</td>
+                        <td style="padding:6px;">${c.page || '—'}</td>
+                        <td style="padding:6px;">${c.chars}</td>
+                        <td style="padding:6px;color:var(--text-light);max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.preview}</td>
+                    </tr>`;
+                });
+                chunksHtml += '</table>';
+                document.getElementById('ingest-chunks-list').innerHTML = chunksHtml;
+                document.getElementById('ingest-chunks-section').classList.remove('hidden');
+            }
+        }
+
+        async function loadIngestConfig() {
+            try {
+                const res = await fetch(`${API}/ingest/config`);
+                const data = await res.json();
+                document.getElementById('ingest-config-info').innerHTML =
+                    `Embedding: <strong>${data.embedding_provider}</strong> &nbsp;&middot;&nbsp; Vector DB: <strong>${data.vector_db_provider}</strong> &nbsp;&middot;&nbsp; Formats: ${data.supported_formats.join(', ')}`;
+            } catch (e) { console.error('Config load failed:', e); }
+        }
+
+        async function loadIngestedDocs() {
+            try {
+                const res = await fetch(`${API}/ingest/documents`);
+                const docs = await res.json();
+                if (docs.length === 0) {
+                    document.getElementById('ingested-docs-list').innerHTML = '<span style="color:var(--text-light);font-size:13px;">No documents ingested yet.</span>';
+                    return;
+                }
+                let html = '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+                html += '<tr style="border-bottom:1px solid var(--border);"><th style="text-align:left;padding:6px;">Doc ID</th><th style="text-align:left;padding:6px;">Source</th><th style="text-align:left;padding:6px;">Chunks</th></tr>';
+                docs.forEach(d => {
+                    html += `<tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:6px;"><code>${d.doc_id}</code></td>
+                        <td style="padding:6px;">${d.source}</td>
+                        <td style="padding:6px;">${d.chunk_count}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                document.getElementById('ingested-docs-list').innerHTML = html;
+            } catch (e) { console.error('Load docs failed:', e); }
+        }
+
+        // ==================== KNOWLEDGE GRAPH VISUALIZATION ====================
+
+        const GRAPH_COLORS = {
+            Person: '#6366f1',     // Indigo
+            Email: '#f59e0b',      // Amber
+            Phone: '#10b981',      // Emerald
+            Diagnosis: '#ef4444',  // Red
+            Provider: '#3b82f6',   // Blue
+            Insurer: '#8b5cf6',    // Violet
+            Organization: '#14b8a6', // Teal
+            Location: '#f97316',   // Orange
+            SSN: '#dc2626',        // Dark Red
+            CreditCard: '#b91c1c', // Deep Red
+            Date: '#6b7280',       // Gray
+            Attribute: '#94a3b8',  // Slate
+        };
+
+        const GRAPH_ICONS = {
+            Person: '\u{1F464}',
+            Email: '\u{2709}',
+            Phone: '\u{1F4DE}',
+            Diagnosis: '\u{1FA7A}',
+            Provider: '\u{1F3E5}',
+            Insurer: '\u{1F6E1}',
+            Organization: '\u{1F3E2}',
+            Location: '\u{1F4CD}',
+        };
+
+        async function loadGraphStatus() {
+            const el = document.getElementById('graph-status');
+            if (!el) return;
+            try {
+                const res = await fetch(`${API}/graph/status`);
+                const data = await res.json();
+                if (data.status === 'available' || data.available) {
+                    const nodes = data.nodes || 0;
+                    const edges = data.edges || 0;
+                    el.innerHTML = `<div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;">
+                        <span class="badge badge-success">Apache AGE — Active</span>
+                        <span><strong>${nodes}</strong> nodes</span>
+                        <span><strong>${edges}</strong> edges</span>
+                        <span style="color:var(--text-light);font-size:12px;">Cypher on PostgreSQL</span>
+                    </div>`;
+                    if (nodes > 0) {
+                        document.getElementById('graph-container').style.display = 'block';
+                        loadGraphVisualization();
+                    }
+                } else {
+                    el.innerHTML = `<span class="badge badge-warning">Knowledge Graph — Not Available</span>
+                        <span style="color:var(--text-light);margin-left:8px;">
+                            Apache AGE extension not loaded. Run <code>docker-compose up</code> with the AGE image.
+                        </span>`;
+                }
+            } catch (e) {
+                el.innerHTML = '<span class="badge badge-warning">Knowledge Graph — Not Available</span> <span style="color:var(--text-light);margin-left:8px;">Metadata service not reachable</span>';
+            }
+        }
+
+        async function loadGraphVisualization() {
+            try {
+                const res = await fetch(`${API}/graph/all`);
+                const data = await res.json();
+                if (!data.nodes || data.nodes.length === 0) {
+                    document.getElementById('graph-container').style.display = 'none';
+                    return;
+                }
+                document.getElementById('graph-container').style.display = 'block';
+                renderForceGraph(data.nodes, data.edges || []);
+            } catch (e) {
+                console.error('Graph load failed:', e);
+            }
+        }
+
+        function renderForceGraph(rawNodes, rawEdges) {
+            const container = document.getElementById('graph-container');
+            const svg = d3.select('#graph-svg');
+            svg.selectAll('*').remove();
+
+            const width = container.clientWidth || 800;
+            const height = 500;
+            svg.attr('width', width).attr('height', height);
+
+            // Build unique node map
+            const nodeMap = new Map();
+            rawNodes.forEach(n => {
+                const id = n.id || n.properties?.node_id || '';
+                if (id && !nodeMap.has(id)) {
+                    const label = n.label || 'Attribute';
+                    const displayName = n.properties?.name || n.properties?.value || id.split('_')[0] || id;
+                    nodeMap.set(id, {
+                        id,
+                        label,
+                        name: displayName,
+                        color: GRAPH_COLORS[label] || GRAPH_COLORS.Attribute,
+                        icon: GRAPH_ICONS[label] || '',
+                        radius: label === 'Person' ? 28 : 20,
+                    });
+                }
+            });
+
+            // Build edges (only for nodes that exist)
+            const links = [];
+            rawEdges.forEach(e => {
+                const src = e.source || '';
+                const tgt = e.target || '';
+                if (nodeMap.has(src) && nodeMap.has(tgt)) {
+                    links.push({
+                        source: src,
+                        target: tgt,
+                        label: e.relationship || '',
+                    });
+                }
+            });
+
+            const nodes = Array.from(nodeMap.values());
+
+            // Legend
+            const labelSet = [...new Set(nodes.map(n => n.label))];
+            const legendEl = document.getElementById('graph-legend');
+            legendEl.innerHTML = '<div style="font-weight:600;margin-bottom:6px;font-size:12px;">Node Types</div>' +
+                labelSet.map(l => `<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+                    <div style="width:12px;height:12px;border-radius:50%;background:${GRAPH_COLORS[l] || '#94a3b8'};"></div>
+                    <span>${GRAPH_ICONS[l] || ''} ${l}</span>
+                </div>`).join('');
+
+            // D3 Force simulation
+            const simulation = d3.forceSimulation(nodes)
+                .force('link', d3.forceLink(links).id(d => d.id).distance(120))
+                .force('charge', d3.forceManyBody().strength(-350))
+                .force('center', d3.forceCenter(width / 2, height / 2))
+                .force('collision', d3.forceCollide().radius(d => d.radius + 8));
+
+            // Arrow markers
+            svg.append('defs').selectAll('marker')
+                .data(['arrowhead'])
+                .enter().append('marker')
+                .attr('id', 'arrowhead')
+                .attr('viewBox', '0 -5 10 10')
+                .attr('refX', 28)
+                .attr('refY', 0)
+                .attr('markerWidth', 6)
+                .attr('markerHeight', 6)
+                .attr('orient', 'auto')
+                .append('path')
+                .attr('d', 'M0,-5L10,0L0,5')
+                .attr('fill', '#94a3b8');
+
+            // Links (edges)
+            const link = svg.append('g')
+                .selectAll('line')
+                .data(links)
+                .enter().append('line')
+                .attr('stroke', '#cbd5e1')
+                .attr('stroke-width', 2)
+                .attr('marker-end', 'url(#arrowhead)');
+
+            // Edge labels
+            const edgeLabel = svg.append('g')
+                .selectAll('text')
+                .data(links)
+                .enter().append('text')
+                .text(d => d.label.replace(/_/g, ' '))
+                .attr('font-size', 9)
+                .attr('fill', '#64748b')
+                .attr('text-anchor', 'middle')
+                .attr('dy', -6);
+
+            // Node groups
+            const node = svg.append('g')
+                .selectAll('g')
+                .data(nodes)
+                .enter().append('g')
+                .call(d3.drag()
+                    .on('start', dragstarted)
+                    .on('drag', dragged)
+                    .on('end', dragended));
+
+            // Node circles
+            node.append('circle')
+                .attr('r', d => d.radius)
+                .attr('fill', d => d.color)
+                .attr('stroke', '#fff')
+                .attr('stroke-width', 2.5)
+                .style('cursor', 'pointer')
+                .style('filter', 'drop-shadow(0 2px 4px rgba(0,0,0,0.15))');
+
+            // Node icon (emoji)
+            node.append('text')
+                .text(d => d.icon)
+                .attr('text-anchor', 'middle')
+                .attr('dy', d => d.label === 'Person' ? -2 : 1)
+                .attr('font-size', d => d.label === 'Person' ? 18 : 14)
+                .style('pointer-events', 'none');
+
+            // Node name labels
+            node.append('text')
+                .text(d => {
+                    const name = d.name;
+                    return name.length > 20 ? name.slice(0, 18) + '...' : name;
+                })
+                .attr('text-anchor', 'middle')
+                .attr('dy', d => d.radius + 14)
+                .attr('font-size', 11)
+                .attr('font-weight', d => d.label === 'Person' ? '600' : '400')
+                .attr('fill', '#334155');
+
+            // Tooltip on hover
+            node.append('title')
+                .text(d => `${d.label}: ${d.name}`);
+
+            // Simulation tick
+            simulation.on('tick', () => {
+                link.attr('x1', d => d.source.x)
+                    .attr('y1', d => d.source.y)
+                    .attr('x2', d => d.target.x)
+                    .attr('y2', d => d.target.y);
+
+                edgeLabel.attr('x', d => (d.source.x + d.target.x) / 2)
+                         .attr('y', d => (d.source.y + d.target.y) / 2);
+
+                node.attr('transform', d => `translate(${d.x},${d.y})`);
+            });
+
+            function dragstarted(event, d) {
+                if (!event.active) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+            }
+            function dragged(event, d) {
+                d.fx = event.x;
+                d.fy = event.y;
+            }
+            function dragended(event, d) {
+                if (!event.active) simulation.alphaTarget(0);
+                d.fx = null;
+                d.fy = null;
+            }
+        }
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            fetchStats();
+            loadProviders();
+            loadConnections();
+            loadIngestConfig();
+            loadIngestedDocs();
+            loadRAGStats();
+            loadMetadataStatus();
+            loadGraphStatus();
+            setInterval(fetchStats, 10000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avarna.ai — Evaluation Dashboard</title>
+<style>
+  /* ═══ Azure-Inspired Dark Theme ═══ */
+  :root {
+    --bg-primary: #1b1f23;
+    --bg-secondary: #22272e;
+    --bg-card: #2d333b;
+    --bg-card-hover: #343b45;
+    --bg-input: #1b1f23;
+    --border: #444c56;
+    --border-light: #373e47;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b949e;
+    --text-muted: #656d76;
+    --accent-blue: #58a6ff;
+    --accent-blue-dim: #1f6feb;
+    --accent-green: #3fb950;
+    --accent-green-dim: #238636;
+    --accent-red: #f85149;
+    --accent-red-dim: #da3633;
+    --accent-orange: #d29922;
+    --accent-purple: #bc8cff;
+    --accent-teal: #39d2c0;
+    --shadow: 0 2px 8px rgba(0,0,0,0.3);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.4);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', Consolas, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ═══ Top Navigation ═══ */
+  .topbar {
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .topbar-logo {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .topbar-logo svg { width: 100%; height: 100%; }
+  .brand-text {
+    display: flex; flex-direction: column; line-height: 1.15;
+  }
+  .brand-name {
+    font-size: 17px; font-weight: 600; color: var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+  .brand-name .ai { color: #087a6e; }
+  .brand-sub {
+    font-size: 9px; font-weight: 600; letter-spacing: 2.5px;
+    color: var(--text-muted); text-transform: uppercase;
+  }
+  .brand-sep {
+    width: 1px; height: 28px; background: var(--border); margin: 0 8px;
+  }
+  .page-title {
+    font-size: 16px; font-weight: 600; color: var(--accent-blue);
+  }
+  .topbar-sep { color: var(--text-muted); font-size: 20px; font-weight: 300; }
+  .topbar-title { color: var(--text-secondary); font-size: 14px; font-weight: 500; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .topbar-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-pass { background: var(--accent-green-dim); color: var(--accent-green); }
+  .badge-fail { background: var(--accent-red-dim); color: var(--accent-red); }
+  .badge-pending { background: var(--border); color: var(--text-secondary); }
+
+  /* ═══ Main Layout ═══ */
+  .main { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+  /* ═══ Action Bar ═══ */
+  .action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .action-bar h1 {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: var(--bg-card-hover); border-color: var(--text-muted); }
+  .btn-primary {
+    background: var(--accent-blue-dim);
+    border-color: var(--accent-blue);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--accent-blue); }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  /* ═══ KPI Cards ═══ */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+  }
+  .kpi-card.blue::before { background: var(--accent-blue); }
+  .kpi-card.green::before { background: var(--accent-green); }
+  .kpi-card.red::before { background: var(--accent-red); }
+  .kpi-card.orange::before { background: var(--accent-orange); }
+  .kpi-card.purple::before { background: var(--accent-purple); }
+  .kpi-card.teal::before { background: var(--accent-teal); }
+  .kpi-label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .kpi-value { font-size: 32px; font-weight: 700; line-height: 1; }
+  .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  /* ═══ Panel Grid ═══ */
+  .panel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 900px) { .panel-grid { grid-template-columns: 1fr; } }
+  .panel-full { grid-column: 1 / -1; }
+
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .panel-body { padding: 16px 20px; }
+
+  /* ═══ Region Cards ═══ */
+  .region-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+  .region-card {
+    flex: 1;
+    min-width: 180px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+  }
+  .region-flag { font-size: 28px; margin-bottom: 8px; }
+  .region-name { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+  .region-stats { font-size: 12px; color: var(--text-secondary); }
+  .region-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .region-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* ═══ Results Table ═══ */
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .results-table th {
+    text-align: left;
+    padding: 10px 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-light);
+    background: var(--bg-input);
+  }
+  .results-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-light);
+    color: var(--text-primary);
+  }
+  .results-table tr:hover td { background: var(--bg-card-hover); }
+  .results-table .pass { color: var(--accent-green); }
+  .results-table .fail { color: var(--accent-red); }
+
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+  .status-dot.pass { background: var(--accent-green); }
+  .status-dot.fail { background: var(--accent-red); }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--bg-input);
+    border: 1px solid var(--border-light);
+    color: var(--text-secondary);
+  }
+  .tag-us { border-color: var(--accent-blue-dim); color: var(--accent-blue); }
+  .tag-india { border-color: var(--accent-orange); color: var(--accent-orange); }
+  .tag-eu { border-color: var(--accent-purple); color: var(--accent-purple); }
+  .tag-rag { border-color: var(--accent-teal); color: var(--accent-teal); }
+
+  /* ═══ Score Bar ═══ */
+  .score-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .score-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+  .score-label {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 40px;
+    text-align: right;
+    font-family: var(--font-mono);
+  }
+
+  /* ═══ Check List (expandable detail) ═══ */
+  .check-list { margin-top: 8px; }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .check-icon { font-size: 14px; }
+  .check-icon.pass { color: var(--accent-green); }
+  .check-icon.fail { color: var(--accent-red); }
+
+  /* ═══ Category Breakdown ═══ */
+  .cat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .cat-row:last-child { border-bottom: none; }
+  .cat-name { font-size: 13px; font-weight: 500; }
+  .cat-score { font-size: 13px; font-family: var(--font-mono); }
+
+  /* ═══ Cache Stats ═══ */
+  .cache-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+  }
+  .cache-item {
+    text-align: center;
+    padding: 12px;
+    background: var(--bg-input);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+  }
+  .cache-val { font-size: 20px; font-weight: 700; font-family: var(--font-mono); }
+  .cache-lbl { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+  /* ═══ Spinner ═══ */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent-blue);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ═══ Empty State ═══ */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.4; }
+  .empty-state h2 { font-size: 18px; color: var(--text-secondary); margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; max-width: 400px; margin: 0 auto; }
+
+  /* ═══ Row expand ═══ */
+  .expandable { cursor: pointer; }
+  .expand-row { display: none; }
+  .expand-row.open { display: table-row; }
+  .expand-cell {
+    padding: 12px 20px !important;
+    background: var(--bg-input) !important;
+  }
+  .masked-preview {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--bg-primary);
+    padding: 10px;
+    border-radius: var(--radius);
+    margin-top: 8px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+  .masked-preview .token {
+    color: var(--accent-blue);
+    font-weight: 600;
+  }
+
+  /* ═══ Fade in ═══ */
+  .fade-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ═══ Pulse ring on run button ═══ */
+  .pulse-ring {
+    position: relative;
+  }
+  .pulse-ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid var(--accent-blue);
+    border-radius: var(--radius);
+    animation: pulse 1.5s ease-out infinite;
+    pointer-events: none;
+  }
+  @keyframes pulse {
+    0% { opacity: 0.6; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.1); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ Top Bar ═══ -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="pcE"><path d="M0,0 H100 V44 H49 V56 H100 V100 H0 Z"/></clipPath></defs><g clip-path="url(#pcE)"><circle cx="50" cy="50" r="40" fill="none" stroke="#334155" stroke-width="3" opacity="0.7"/><circle cx="50" cy="50" r="31" fill="none" stroke="#1e293b" stroke-width="3" opacity="0.8"/><circle cx="50" cy="50" r="22" fill="none" stroke="#0f172a" stroke-width="3" opacity="0.9"/></g><polygon points="85,43 94,50 85,57" fill="#087a6e"/><circle cx="50" cy="50" r="5.5" fill="#087a6e"/></svg></div>
+    <div class="brand-text"><span class="brand-name">avarna<span class="ai">.ai</span></span><span class="brand-sub">Privacy Gateway</span></div>
+    <div class="brand-sep"></div>
+    <span class="page-title">Evaluation</span>
+  </div>
+  <div class="topbar-right">
+    <span id="statusBadge" class="topbar-badge badge-pending">No Run</span>
+    <a href="/dashboard/ui" class="btn btn-sm" style="text-decoration:none;">Dashboard</a>
+    <a href="http://localhost:8080" class="btn btn-sm" style="text-decoration:none;" target="_blank">Frontend</a>
+    <a href="/docs" class="btn btn-sm" style="text-decoration:none;">API Docs</a>
+  </div>
+</div>
+
+<!-- ═══ Main Content ═══ -->
+<div class="main">
+
+  <!-- Action Bar -->
+  <div class="action-bar">
+    <h1>Evaluation Suite</h1>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="runTime" style="font-size:13px; color:var(--text-muted);"></span>
+      <button id="runBtn" class="btn btn-primary pulse-ring" onclick="runEvaluation()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polygon points="4,2 14,8 4,14" fill="currentColor"/></svg>
+        Run Evaluation
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Total Tests</div>
+      <div class="kpi-value" id="kpiTotal">—</div>
+      <div class="kpi-sub">RAG + Direct mask</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Passed</div>
+      <div class="kpi-value" id="kpiPassed" style="color:var(--accent-green)">—</div>
+      <div class="kpi-sub" id="kpiPassRate">—</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Failed</div>
+      <div class="kpi-value" id="kpiFailed" style="color:var(--accent-red)">—</div>
+      <div class="kpi-sub">Needs investigation</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-label">RAG Chunks</div>
+      <div class="kpi-value" id="kpiChunks" style="color:var(--accent-teal)">—</div>
+      <div class="kpi-sub">Total retrieved from ChromaDB</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Avg Latency</div>
+      <div class="kpi-value" id="kpiLatency">—</div>
+      <div class="kpi-sub" id="kpiDuration">— total</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Cache Hit Rate</div>
+      <div class="kpi-value" id="kpiCache" style="color:var(--accent-purple)">—</div>
+      <div class="kpi-sub" id="kpiCacheSub">—</div>
+    </div>
+  </div>
+
+  <!-- Region + Category Panels -->
+  <div class="panel-grid">
+    <!-- Domain Breakdown -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Domain Breakdown</span>
+      </div>
+      <div class="panel-body">
+        <div class="region-grid" id="domainGrid">
+          <!-- Dynamically rendered -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Category Breakdown</span>
+      </div>
+      <div class="panel-body" id="categoryPanel">
+        <div style="color:var(--text-muted); font-size:13px; text-align:center; padding:20px;">
+          Run evaluation to see category scores
+        </div>
+      </div>
+    </div>
+
+    <!-- Cache Performance -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Classification Cache</span>
+        <button class="btn btn-sm" onclick="refreshCache()">Refresh</button>
+      </div>
+      <div class="panel-body">
+        <div class="cache-grid" id="cacheGrid">
+          <div class="cache-item"><div class="cache-val" id="cacheHits">—</div><div class="cache-lbl">Hits</div></div>
+          <div class="cache-item"><div class="cache-val" id="cacheMisses">—</div><div class="cache-lbl">Misses</div></div>
+          <div class="cache-item"><div class="cache-val" id="cacheHitRate">—</div><div class="cache-lbl">Hit Rate</div></div>
+          <div class="cache-item"><div class="cache-val" id="cachePgHits">—</div><div class="cache-lbl">PG Hits</div></div>
+          <div class="cache-item"><div class="cache-val" id="cacheSize">—</div><div class="cache-lbl">Entries</div></div>
+          <div class="cache-item"><div class="cache-val" id="cacheEvict">—</div><div class="cache-lbl">Evictions</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detection Scores -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Pipeline Metrics</span>
+      </div>
+      <div class="panel-body" id="scoresPanel">
+        <div style="color:var(--text-muted); font-size:13px; text-align:center; padding:20px;">
+          Run evaluation to see pipeline metrics
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Results Table -->
+  <div class="panel panel-full fade-in">
+    <div class="panel-header">
+      <span class="panel-title">Test Results</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm" onclick="filterResults('all')" id="filterAll">All</button>
+        <button class="btn btn-sm" onclick="filterResults('fail')" id="filterFail">Failed</button>
+        <button class="btn btn-sm" onclick="filterResults('rag')" id="filterRag">RAG Only</button>
+        <button class="btn btn-sm" onclick="filterResults('direct')" id="filterDirect">Direct</button>
+      </div>
+    </div>
+    <div id="resultsBody" style="overflow-x:auto;">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <h2>No evaluation results yet</h2>
+        <p>Click "Run Evaluation" to send test queries through the full pipeline: Frontend &rarr; ChromaDB &rarr; Privacy Gateway &rarr; LLM</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = '/api/v1';
+let currentReport = null;
+let currentFilter = 'all';
+
+// ═══ Run Evaluation ═══
+async function runEvaluation() {
+  const btn = document.getElementById('runBtn');
+  const badge = document.getElementById('statusBadge');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Running...';
+  btn.classList.remove('pulse-ring');
+  badge.className = 'topbar-badge badge-pending';
+  badge.textContent = 'Running...';
+
+  try {
+    const t0 = performance.now();
+    const resp = await fetch(`${API}/evaluate/run`, { method: 'POST' });
+    const data = await resp.json();
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+    document.getElementById('runTime').textContent = `Last run: ${new Date().toLocaleTimeString()}`;
+
+    if (data.error) {
+      badge.className = 'topbar-badge badge-fail';
+      badge.textContent = 'Error';
+      alert(data.error);
+      return;
+    }
+
+    currentReport = data;
+    renderReport(data);
+
+    badge.className = data.summary.failed === 0 ? 'topbar-badge badge-pass' : 'topbar-badge badge-fail';
+    badge.textContent = data.summary.failed === 0 ? 'All Passed' : `${data.summary.failed} Failed`;
+  } catch (err) {
+    badge.className = 'topbar-badge badge-fail';
+    badge.textContent = 'Error';
+    alert('Evaluation failed: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polygon points="4,2 14,8 4,14" fill="currentColor"/></svg> Run Evaluation';
+  }
+}
+
+// ═══ Render Report ═══
+function renderReport(report) {
+  const s = report.summary;
+
+  // KPIs
+  document.getElementById('kpiTotal').textContent = s.total;
+  document.getElementById('kpiPassed').textContent = s.passed;
+  document.getElementById('kpiFailed').textContent = s.failed;
+  document.getElementById('kpiPassRate').textContent = `${s.pass_rate}% pass rate`;
+  document.getElementById('kpiChunks').textContent = s.total_chunks_retrieved || 0;
+  document.getElementById('kpiLatency').textContent = `${(s.avg_latency_ms/1000).toFixed(1)}s`;
+  document.getElementById('kpiDuration').textContent = `${report.duration_seconds.toFixed(0)}s total`;
+
+  // Cache
+  const cs = report.cache_stats || {};
+  document.getElementById('kpiCache').textContent = cs.hit_rate_pct != null ? cs.hit_rate_pct + '%' : '—';
+  document.getElementById('kpiCacheSub').textContent = `${cs.hits || 0} hits / ${cs.misses || 0} misses`;
+
+  updateCacheGrid(cs);
+
+  // Domains
+  renderDomains(report.by_domain);
+
+  // Categories (reuse as domain breakdown)
+  renderCategories(report.by_domain);
+
+  // Pipeline stats
+  renderPipelineStats(report.results);
+
+  // Results table
+  renderResults(report.results);
+}
+
+function updateCacheGrid(cs) {
+  document.getElementById('cacheHits').textContent = cs.hits || 0;
+  document.getElementById('cacheMisses').textContent = cs.misses || 0;
+  document.getElementById('cacheHitRate').textContent = cs.hit_rate_pct != null ? cs.hit_rate_pct + '%' : '—';
+  document.getElementById('cachePgHits').textContent = cs.pg_hits || 0;
+  document.getElementById('cacheSize').textContent = cs.size || 0;
+  document.getElementById('cacheEvict').textContent = cs.evictions || 0;
+}
+
+function renderDomains(byDomain) {
+  const icons = {
+    'Healthcare': '&#x1F3E5;',
+    'Insurance': '&#x1F4CB;',
+    'Law': '&#x2696;&#xFE0F;',
+    'Direct Mask': '&#x1F6E1;&#xFE0F;',
+  };
+  const colors = {
+    'Healthcare': 'var(--accent-blue)',
+    'Insurance': 'var(--accent-orange)',
+    'Law': 'var(--accent-purple)',
+    'Direct Mask': 'var(--accent-teal)',
+  };
+  const grid = document.getElementById('domainGrid');
+  let html = '';
+  for (const [dom, data] of Object.entries(byDomain || {})) {
+    const pct = data.total > 0 ? Math.round(data.passed / data.total * 100) : 0;
+    const color = colors[dom] || 'var(--accent-blue)';
+    html += `
+      <div class="region-card">
+        <div class="region-flag">${icons[dom] || '&#x1F4C1;'}</div>
+        <div class="region-name">${dom}</div>
+        <div class="region-stats">${data.passed}/${data.total} passed (${pct}%)</div>
+        <div class="region-bar"><div class="region-bar-fill" style="width:${pct}%; background:${color};"></div></div>
+      </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function renderCategories(byCat) {
+  const panel = document.getElementById('categoryPanel');
+  let html = '';
+  for (const [cat, data] of Object.entries(byCat)) {
+    const pct = data.total > 0 ? Math.round(data.passed / data.total * 100) : 0;
+    const color = pct === 100 ? 'var(--accent-green)' : pct >= 70 ? 'var(--accent-orange)' : 'var(--accent-red)';
+    html += `
+      <div class="cat-row">
+        <span class="cat-name">${cat}</span>
+        <div class="score-bar-container" style="width:200px;">
+          <div class="score-bar"><div class="score-bar-fill" style="width:${pct}%; background:${color};"></div></div>
+          <span class="score-label" style="color:${color};">${pct}%</span>
+        </div>
+      </div>`;
+  }
+  panel.innerHTML = html || '<div style="color:var(--text-muted);text-align:center;padding:20px;">No data</div>';
+}
+
+function renderPipelineStats(results) {
+  const panel = document.getElementById('scoresPanel');
+  // Per-domain pipeline metrics: avg latency, avg chunks, gateway usage
+  const domainStats = {};
+  for (const r of results) {
+    const d = r.domain;
+    if (!domainStats[d]) domainStats[d] = { latencies: [], chunks: [], gwUsed: 0, total: 0 };
+    domainStats[d].total++;
+    const p = r.pipeline || {};
+    domainStats[d].latencies.push(p.latency_ms || 0);
+    domainStats[d].chunks.push(p.chunks_retrieved || 0);
+    if (p.privacy_gateway_used) domainStats[d].gwUsed++;
+  }
+
+  let html = '';
+  for (const [dom, s] of Object.entries(domainStats)) {
+    const avgLat = s.latencies.reduce((a, b) => a + b, 0) / s.latencies.length;
+    const totalChunks = s.chunks.reduce((a, b) => a + b, 0);
+    const gwPct = Math.round(s.gwUsed / s.total * 100);
+    html += `
+      <div class="cat-row">
+        <div>
+          <div class="cat-name">${dom}</div>
+          <div style="font-size:11px;color:var(--text-muted);">
+            Avg ${(avgLat/1000).toFixed(1)}s &middot; ${totalChunks} chunks &middot; GW ${gwPct}%
+          </div>
+        </div>
+        <div class="score-bar-container" style="width:200px;">
+          <div class="score-bar"><div class="score-bar-fill" style="width:${gwPct}%; background:var(--accent-green);"></div></div>
+          <span class="score-label" style="color:var(--accent-green);">${gwPct}%</span>
+        </div>
+      </div>`;
+  }
+  panel.innerHTML = html || '<div style="color:var(--text-muted);text-align:center;padding:20px;">No data</div>';
+}
+
+// ═══ Results Table ═══
+function renderResults(results) {
+  let filtered = results;
+  if (currentFilter === 'fail') filtered = results.filter(r => !r.passed);
+  if (currentFilter === 'rag') filtered = results.filter(r => r.type === 'rag_pipeline');
+  if (currentFilter === 'direct') filtered = results.filter(r => r.type === 'direct_mask');
+
+  const body = document.getElementById('resultsBody');
+  if (!filtered.length) {
+    body.innerHTML = `<div class="empty-state" style="padding:30px;"><h2>No matching results</h2></div>`;
+    return;
+  }
+
+  let html = `<table class="results-table">
+    <thead><tr>
+      <th style="width:30px;"></th>
+      <th>Test ID</th>
+      <th>Name</th>
+      <th>Domain</th>
+      <th>Type</th>
+      <th>Chunks</th>
+      <th>Checks</th>
+      <th>Latency</th>
+      <th>Status</th>
+    </tr></thead><tbody>`;
+
+  for (const r of filtered) {
+    const passClass = r.passed ? 'pass' : 'fail';
+    const domainColors = {'Healthcare':'tag-us','Insurance':'tag-india','Law':'tag-eu','Direct Mask':'tag-rag'};
+    const domTag = domainColors[r.domain] || '';
+    const typeTag = r.type === 'rag_pipeline' ? 'tag-rag' : '';
+    const checksOk = (r.checks || []).filter(c => c.passed).length;
+    const checksTotal = (r.checks || []).length;
+    const chunks = (r.pipeline || {}).chunks_retrieved || 0;
+    const latency = (r.pipeline || {}).latency_ms || r.duration_ms;
+
+    html += `
+      <tr class="expandable" onclick="toggleRow('${r.id}')">
+        <td><span style="font-size:10px;color:var(--text-muted);">&#9654;</span></td>
+        <td><code style="font-size:12px;">${r.id}</code></td>
+        <td>${r.name}</td>
+        <td><span class="tag ${domTag}">${r.domain}</span></td>
+        <td><span class="tag ${typeTag}">${r.type === 'rag_pipeline' ? 'RAG' : 'Direct'}</span></td>
+        <td style="text-align:center;">${chunks}</td>
+        <td>${checksOk}/${checksTotal}</td>
+        <td style="font-family:var(--font-mono);font-size:12px;">${(latency/1000).toFixed(1)}s</td>
+        <td><span class="status-dot ${passClass}"></span><span class="${passClass}">${r.passed ? 'PASS' : 'FAIL'}</span></td>
+      </tr>
+      <tr class="expand-row" id="detail-${r.id}">
+        <td colspan="9" class="expand-cell">${renderDetail(r)}</td>
+      </tr>`;
+  }
+
+  html += '</tbody></table>';
+  body.innerHTML = html;
+}
+
+function renderDetail(r) {
+  let html = '<div class="check-list">';
+  // Checks
+  for (const c of (r.checks || [])) {
+    const icon = c.passed ? '&#10003;' : '&#10007;';
+    const cls = c.passed ? 'pass' : 'fail';
+    html += `<div class="check-item">
+      <span class="check-icon ${cls}">${icon}</span>
+      <strong>${c.name}</strong>: ${c.detail}`;
+    if (c.score) {
+      const s = c.score;
+      const missing = (s.missing || []).join(', ') || 'none';
+      const overlap = (s.overlap || []).join(', ') || 'none';
+      html += ` <span style="color:var(--text-muted); margin-left:8px;">[found: ${overlap} | missing: ${missing}]</span>`;
+    }
+    html += '</div>';
+  }
+  if (r.error) {
+    html += `<div class="check-item"><span class="check-icon fail">&#10007;</span><strong>Error</strong>: ${r.error}</div>`;
+  }
+
+  // Pipeline details
+  const p = r.pipeline || {};
+  if (p.rag_details) {
+    const rd = p.rag_details;
+    html += `<div style="margin-top:8px;font-size:12px;color:var(--text-secondary);">
+      <strong>RAG:</strong> ${rd.raw_results || 0} raw chunks, ${rd.dropped_low_score || 0} dropped (low score), ${rd.dropped_duplicates || 0} deduped</div>`;
+    if (rd.chunk_previews && rd.chunk_previews.length > 0) {
+      html += '<div style="margin-top:4px;">';
+      for (const cp of rd.chunk_previews) {
+        html += `<div class="masked-preview" style="margin:4px 0;max-height:60px;font-size:11px;">
+          <strong>Score: ${cp.score ? cp.score.toFixed(3) : '?'}</strong> — ${cp.preview}</div>`;
+      }
+      html += '</div>';
+    }
+  }
+
+  // Response preview
+  if (p.response_preview) {
+    html += `<div style="margin-top:8px;font-size:11px;color:var(--text-muted);"><strong>LLM Response:</strong></div>`;
+    html += `<div class="masked-preview" style="max-height:80px;">${p.response_preview}</div>`;
+  }
+
+  // Gateway masking log
+  if (p.gateway_log) {
+    const gl = p.gateway_log;
+    html += `<div style="margin-top:8px;font-size:12px;color:var(--accent-green);">
+      <strong>Gateway:</strong> Masked ${gl.entities_masked} entities, restored ${gl.tokens_restored} tokens.
+      Types: ${(gl.masked_types || []).join(', ') || 'n/a'}</div>`;
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function toggleRow(id) {
+  const row = document.getElementById('detail-' + id);
+  if (row) row.classList.toggle('open');
+}
+
+function filterResults(mode) {
+  currentFilter = mode;
+  if (currentReport) renderResults(currentReport.results);
+  // Update button styles
+  document.querySelectorAll('[id^="filter"]').forEach(b => b.style.borderColor = 'var(--border)');
+  const activeBtn = document.getElementById('filter' + mode.charAt(0).toUpperCase() + mode.slice(1));
+  if (activeBtn) activeBtn.style.borderColor = 'var(--accent-blue)';
+}
+
+// ═══ Cache Refresh ═══
+async function refreshCache() {
+  try {
+    const resp = await fetch(`${API}/cache/stats`);
+    const cs = await resp.json();
+    updateCacheGrid(cs);
+  } catch (err) {
+    console.error('Cache refresh failed:', err);
+  }
+}
+
+// ═══ Auto-load last results on page load ═══
+async function loadLastResults() {
+  try {
+    const resp = await fetch(`${API}/evaluate/results`);
+    const data = await resp.json();
+    if (data && !data.error && data.summary) {
+      currentReport = data;
+      renderReport(data);
+      const badge = document.getElementById('statusBadge');
+      badge.className = data.summary.failed === 0 ? 'topbar-badge badge-pass' : 'topbar-badge badge-fail';
+      badge.textContent = data.summary.failed === 0 ? 'All Passed' : `${data.summary.failed} Failed`;
+      document.getElementById('runTime').textContent = `Last: ${new Date(data.timestamp).toLocaleTimeString()}`;
+      document.getElementById('runBtn').classList.remove('pulse-ring');
+    }
+  } catch (e) { /* no previous results */ }
+  // Also load cache stats
+  refreshCache();
+}
+
+document.addEventListener('DOMContentLoaded', loadLastResults);
+</script>
+
+</body>
+</html>

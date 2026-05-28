@@ -1,0 +1,3983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avarna.ai — Dashboard</title>
+<style>
+  :root {
+    /* ── Light theme: blue + gold on white ── */
+    --bg: #f5f7fb;              /* page background */
+    --surface: #ffffff;         /* cards / panels */
+    --surface2: #eef2f9;        /* hover / subtle fill */
+    --bg-dark: #eef2f9;         /* legacy alias used by some inline styles */
+    --border: #d9e0ec;          /* card + divider lines */
+    --text: #0f1e3d;            /* primary text — deep navy */
+    --text-dim: #5b6b85;        /* secondary text */
+    --accent: #1d4ed8;          /* brand blue */
+    --accent-glow: rgba(29,78,216,0.10);
+    --gold: #c48a1a;            /* gold accent */
+    --gold-glow: rgba(196,138,26,0.12);
+    --green: #158a4a;           /* darker green for legibility on white */
+    --red: #b91c1c;
+    --orange: #b45309;
+    --cyan: #0e7490;
+    --pink: #be185d;
+    --purple: #7c3aed;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(15,30,61,0.06);
+    --shadow-md: 0 2px 6px rgba(15,30,61,0.08);
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--gold);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo svg { width: 100%; height: 100%; }
+
+  .brand-text {
+    display: flex; flex-direction: column; line-height: 1.15;
+  }
+  .brand-name {
+    font-size: 17px; font-weight: 600; color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .brand-name .ai { color: #087a6e; }
+  .brand-sub {
+    font-size: 9px; font-weight: 600; letter-spacing: 2.5px;
+    color: var(--text-dim); text-transform: uppercase;
+  }
+
+  .brand-sep {
+    width: 1px; height: 28px; background: var(--border); margin: 0 8px;
+  }
+
+  .page-title {
+    font-size: 16px; font-weight: 600; color: var(--accent);
+  }
+
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--green);
+    background: rgba(34,197,94,0.1);
+    padding: 4px 10px; border-radius: 12px;
+  }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .header-right { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+
+  .btn:hover { background: var(--border); }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .btn-primary:hover { background: #1e3a8a; border-color: #1e3a8a; }
+
+  .btn-download {
+    background: var(--gold-glow);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .btn-download:hover { background: rgba(34,197,94,0.25); }
+
+  /* ── View Toggle ── */
+  .view-toggle {
+    display: flex;
+    gap: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .view-toggle button {
+    padding: 5px 14px;
+    font-size: 12px;
+    border: none;
+    background: var(--surface2);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .view-toggle button.active {
+    background: var(--accent);
+    color: white;
+  }
+
+  .view-toggle button:hover:not(.active) { background: var(--border); }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    padding: 24px 32px 12px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) { .stats-row { padding: 16px; } }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .stat-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-value.green { color: var(--green); }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.orange { color: var(--orange); }
+  .stat-value.cyan { color: var(--cyan); }
+  .stat-value.purple { color: var(--purple); }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* ── Main Content ── */
+  .main {
+    padding: 0 32px 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) { .main { padding: 0 16px 16px; } }
+
+  /* ── Panels ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .panel-title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .panel-body {
+    padding: 0;
+    max-height: 700px;
+    overflow-y: auto;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 6px; }
+  .panel-body::-webkit-scrollbar-track { background: transparent; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Chain List ── */
+  .chain-item {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .chain-item:hover { background: var(--surface2); }
+  .chain-item.active { background: var(--accent-glow); border-left: 3px solid var(--accent); }
+
+  .chain-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .chain-model {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cyan);
+  }
+
+  .chain-time {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .chain-query {
+    font-size: 12px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    margin-bottom: 6px;
+  }
+
+  .chain-badges {
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .badge-steps { background: rgba(99,102,241,0.15); color: var(--accent); }
+  .badge-entities { background: rgba(239,68,68,0.15); color: var(--red); }
+  .badge-provider { background: rgba(6,182,212,0.15); color: var(--cyan); }
+  .badge-latency { background: rgba(245,158,11,0.15); color: var(--orange); }
+  .badge-tools { background: rgba(168,85,247,0.15); color: var(--purple); }
+  .badge-error { background: rgba(239,68,68,0.3); color: var(--red); }
+
+  /* ── Chain Detail View ── */
+  .chain-detail { padding: 20px; }
+
+  .chain-summary-bar {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .chain-summary-item {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .chain-summary-item strong {
+    color: var(--text);
+  }
+
+  /* ── Step (individual LLM call within a chain) ── */
+  .step-item {
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .step-header {
+    padding: 10px 16px;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .step-header:hover { background: var(--border); }
+
+  .step-number {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .step-tool-call .step-number { background: var(--purple); }
+  .step-content .step-number { background: var(--green); }
+  .step-error .step-number { background: var(--red); }
+
+  .step-label {
+    font-size: 13px;
+    font-weight: 600;
+    flex: 1;
+  }
+
+  .step-badges {
+    display: flex; gap: 6px;
+  }
+
+  .step-expand {
+    font-size: 12px;
+    color: var(--text-dim);
+    transition: transform 0.2s;
+  }
+
+  .step-expand.open { transform: rotate(90deg); }
+
+  .step-body {
+    display: none;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .step-body.open { display: block; }
+
+  /* ── Pipeline stages inside step ── */
+  .pipeline-stage {
+    margin-bottom: 16px;
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .stage-copy {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-family: var(--font);
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .stage-copy:hover { background: var(--accent-glow); border-color: var(--accent); }
+  .stage-copy.copied { color: var(--green); border-color: var(--green); }
+
+  .stage-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stage-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+
+  .stage-content {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .stage-content::-webkit-scrollbar { width: 4px; }
+  .stage-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── Tool Call Card ── */
+  .tool-call-card {
+    background: var(--bg);
+    border: 1px solid rgba(168,85,247,0.3);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .tool-call-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--purple);
+    margin-bottom: 8px;
+  }
+
+  .tool-args-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .tool-args-content {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    margin-bottom: 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* PII highlighting */
+  .pii-original { background: rgba(239,68,68,0.2); color: var(--red); padding: 1px 4px; border-radius: 3px; }
+  .pii-token { background: rgba(34,197,94,0.2); color: var(--green); padding: 1px 4px; border-radius: 3px; }
+
+  /* ── Entity Table ── */
+  .entity-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+
+  .entity-table th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .entity-table td {
+    padding: 6px 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .entity-type {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .type-PERSON { background: rgba(236,72,153,0.15); color: var(--pink); }
+  .type-EMAIL { background: rgba(6,182,212,0.15); color: var(--cyan); }
+  .type-US_SSN, .type-SSN { background: rgba(239,68,68,0.15); color: var(--red); }
+  .type-PHONE { background: rgba(245,158,11,0.15); color: var(--orange); }
+  .type-ADDRESS, .type-LOCATION { background: rgba(99,102,241,0.15); color: var(--accent); }
+  .type-DATE_TIME { background: rgba(34,197,94,0.15); color: var(--green); }
+
+  .pipeline-arrow {
+    display: flex;
+    justify-content: center;
+    margin: 6px 0;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  /* ── Empty State ── */
+  .empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+
+  .empty-state-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state-text { font-size: 14px; }
+  .empty-state-sub { font-size: 12px; margin-top: 4px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .refresh-indicator {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* ── Tab Navigation ── */
+  .tab-nav {
+    display: flex;
+    gap: 0;
+    padding: 0 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-dim);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--gold); border-bottom-width: 3px; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── Settings Nav ── */
+  .settings-nav-btn {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 10px 16px; border: none; background: transparent;
+    font-size: 13px; color: var(--text-dim); cursor: pointer;
+    text-align: left; transition: all 0.15s;
+  }
+  .settings-nav-btn:hover { background: rgba(0,0,0,0.04); color: var(--text); }
+  .settings-nav-btn.active {
+    background: var(--surface); color: var(--accent);
+    border-right: 3px solid var(--gold); font-weight: 600;
+  }
+  .settings-section { display: none; }
+  .settings-section.active { display: block; }
+
+  /* ── Connections Page ── */
+  .conn-page {
+    padding: 24px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .conn-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 900px) {
+    .conn-grid { grid-template-columns: 1fr; }
+    .conn-page { padding: 16px; }
+  }
+
+  /* ── Shared layout for Policies + API Keys tabs ── */
+  .conn-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    padding: 24px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) { .conn-layout { grid-template-columns: 1fr; padding: 16px; } }
+
+  .conn-sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    align-self: start;
+  }
+
+  .conn-sidebar-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .conn-list { max-height: 70vh; overflow-y: auto; }
+
+  /* ── Section cards inside forms (Entity Detection, Combination Rules, etc.) ── */
+  .conn-form-panel .form-group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .conn-form-panel .form-group .form-label {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .conn-form-panel .conn-form-header {
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .conn-form-panel .form-actions {
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  /* Form panel no longer needs its own border/shadow — children carry them */
+  .conn-form-panel {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .conn-list-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    align-self: start;
+  }
+
+  .conn-list-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .conn-list-body {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  .conn-item {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .conn-item:hover { background: var(--surface2); }
+  .conn-item.active { background: var(--accent-glow); border-left: 3px solid var(--gold); }
+
+  .conn-item-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .conn-item-icon.llm { background: rgba(6,182,212,0.15); }
+  /* Legacy database/vector_db icon styles removed — only LLM connections remain */
+  .conn-item-icon.embedding { background: rgba(245,158,11,0.15); }
+
+  .conn-item-info { flex: 1; min-width: 0; }
+
+  .conn-item-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .conn-item-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex; gap: 8px; align-items: center;
+  }
+
+  .conn-status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .conn-status-dot.active { background: var(--green); }
+  .conn-status-dot.success { background: var(--green); opacity: 0.7; }
+  .conn-status-dot.inactive { background: var(--text-dim); }
+  .conn-status-dot.failed { background: var(--red); }
+
+  /* Form width is constrained at parent level via .conn-layout max-width.
+     Individual sections (form-group) are now their own cards via the rules above. */
+
+  .conn-form-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .conn-form-body { padding: 20px; }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .form-input, .form-select {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-family: var(--font);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .form-input:focus, .form-select:focus { border-color: var(--accent); }
+
+  .form-input::placeholder { color: var(--text-dim); }
+
+  .form-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .form-row .form-group { flex: 1; }
+
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-success {
+    background: rgba(34,197,94,0.15);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .btn-success:hover { background: rgba(34,197,94,0.25); }
+
+  .btn-danger {
+    background: rgba(239,68,68,0.1);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .btn-accent:hover { opacity: 0.9; }
+
+  .test-result {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    display: none;
+  }
+
+  .test-result.success {
+    display: block;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.3);
+    color: var(--green);
+  }
+
+  .test-result.error {
+    display: block;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: var(--red);
+  }
+
+  .test-result.partial {
+    display: block;
+    background: var(--gold-glow);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+  }
+
+  .test-result.loading {
+    display: block;
+    background: rgba(99,102,241,0.1);
+    border: 1px solid rgba(99,102,241,0.3);
+    color: var(--accent);
+  }
+
+  .model-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .model-chip {
+    padding: 4px 10px;
+    font-size: 11px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .model-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .model-chip.selected { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+
+  /* ── Audit Tab Styles ── */
+  .audit-container { max-width: 1440px; margin: 0 auto; padding: 24px 0; }
+  .audit-sub-nav {
+    display: flex; gap: 4px; background: var(--surface); border-radius: var(--radius);
+    padding: 4px; border: 1px solid var(--border); margin-bottom: 24px;
+    box-shadow: 0 1px 2px rgba(15,30,61,0.06);
+  }
+  .audit-sub-nav button {
+    padding: 8px 20px; border: none; background: transparent; cursor: pointer;
+    font-size: 13px; font-weight: 500; color: var(--text-dim); border-radius: 7px;
+    transition: all 0.15s;
+  }
+  .audit-sub-nav button:hover { background: var(--surface2); color: var(--text); }
+  .audit-sub-nav button.active { background: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(15,30,61,0.06); }
+  .audit-view { display: none; }
+  .audit-view.active { display: block; }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    box-shadow: 0 1px 2px rgba(15,30,61,0.06); position: relative; overflow: hidden;
+  }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .kpi-card.blue::before { background: var(--accent); }
+  .kpi-card.green::before { background: #158a4a; }
+  .kpi-card.red::before { background: #b91c1c; }
+  .kpi-card.gold::before { background: #c48a1a; }
+  .kpi-card.purple::before { background: #7c3aed; }
+  .kpi-card.cyan::before { background: #0e7490; }
+  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; }
+  .kpi-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .audit-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 20px;
+    box-shadow: 0 1px 2px rgba(15,30,61,0.06); overflow: hidden;
+  }
+  .audit-panel-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2);
+  }
+  .audit-panel-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .audit-panel-body { padding: 20px; }
+  .breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .breakdown-card {
+    background: var(--surface2); border-radius: var(--radius); padding: 16px;
+    border: 1px solid transparent; transition: all 0.2s;
+  }
+  .breakdown-card:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(15,30,61,0.08); }
+  .breakdown-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .breakdown-bar { height: 6px; border-radius: 3px; background: var(--border); margin: 8px 0; overflow: hidden; }
+  .breakdown-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .breakdown-stats { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); }
+  .audit-table-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; gap: 10px;
+  }
+  .filter-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .filter-select {
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); font-size: 12px; color: var(--text); cursor: pointer;
+  }
+  .filter-input {
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); font-size: 12px; color: var(--text); width: 180px;
+  }
+  .audit-data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .audit-data-table th {
+    background: var(--surface2); padding: 10px 14px; text-align: left;
+    font-weight: 600; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--text-dim); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  .audit-data-table th:hover { color: var(--accent); }
+  .audit-data-table td {
+    padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle;
+  }
+  .audit-data-table tr:hover { background: rgba(29,78,216,0.10); }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .tag-person { background: #dbeafe; color: #1d4ed8; }
+  .tag-email { background: #fce7f3; color: #be185d; }
+  .tag-phone { background: #e0e7ff; color: #4338ca; }
+  .tag-ssn { background: #fef2f2; color: #b91c1c; }
+  .tag-address { background: #f0fdf4; color: #158a4a; }
+  .tag-dob { background: #fffbeb; color: #b45309; }
+  .tag-cc { background: #fef2f2; color: #b91c1c; }
+  .tag-pan { background: #faf5ff; color: #7c3aed; }
+  .tag-aadhaar { background: #fff7ed; color: #c2410c; }
+  .tag-insurance { background: #ecfeff; color: #0e7490; }
+  .tag-default { background: var(--surface2); color: var(--text-dim); }
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+  .status-success { background: #ecfdf5; color: #158a4a; }
+  .status-failed { background: #fef2f2; color: #b91c1c; }
+  .status-pending { background: #fffbeb; color: #b45309; }
+  .status-passthrough { background: var(--surface2); color: var(--text-dim); }
+  .mask-token { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 11px; color: var(--accent); background: #dbeafe; padding: 1px 5px; border-radius: 3px; }
+  .confidence-bar { display: inline-block; width: 50px; height: 5px; border-radius: 3px; background: var(--border); position: relative; vertical-align: middle; }
+  .confidence-fill { position: absolute; top: 0; left: 0; height: 100%; border-radius: 3px; }
+  .pii-original { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 11px; color: #b91c1c; background: #fef2f2; padding: 1px 5px; border-radius: 3px; }
+  .audit-pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; border-top: 1px solid var(--border);
+  }
+  .audit-pagination-info { font-size: 12px; color: var(--text-dim); }
+  .chart-container { position: relative; height: 200px; margin: 16px 0; }
+  .chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 100%; padding: 0 4px; }
+  .chart-bar { flex: 1; border-radius: 3px 3px 0 0; min-width: 12px; transition: height 0.5s ease; position: relative; }
+  .chart-bar:hover { opacity: 0.85; }
+  .chart-bar .tooltip {
+    display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: #fff; padding: 4px 8px; border-radius: 4px;
+    font-size: 10px; white-space: nowrap; margin-bottom: 4px;
+  }
+  .chart-bar:hover .tooltip { display: block; }
+  .chart-legend { display: flex; gap: 16px; margin-top: 12px; font-size: 11px; color: var(--text-dim); }
+  .chart-legend span { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .table-scroll { overflow-x: auto; max-height: 600px; overflow-y: auto; }
+  .audit-empty { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+  .audit-empty h3 { font-size: 16px; margin-bottom: 8px; color: var(--text); }
+  .audit-empty p { font-size: 13px; max-width: 400px; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="pcD"><path d="M0,0 H100 V44 H49 V56 H100 V100 H0 Z"/></clipPath></defs><g clip-path="url(#pcD)"><circle cx="50" cy="50" r="40" fill="none" stroke="#334155" stroke-width="3" opacity="0.7"/><circle cx="50" cy="50" r="31" fill="none" stroke="#1e293b" stroke-width="3" opacity="0.8"/><circle cx="50" cy="50" r="22" fill="none" stroke="#0f172a" stroke-width="3" opacity="0.9"/></g><polygon points="85,43 94,50 85,57" fill="#087a6e"/><circle cx="50" cy="50" r="5.5" fill="#087a6e"/></svg></div>
+    <div class="brand-text"><span class="brand-name">avarna<span class="ai">.ai</span></span><span class="brand-sub">Privacy Gateway</span></div>
+    <div class="brand-sep"></div>
+    <span class="page-title">Dashboard</span>
+    <div class="live-badge"><div class="live-dot"></div> Live</div>
+  </div>
+  <div class="header-right" id="monitorControls">
+    <span class="refresh-indicator" id="refreshStatus">Auto-refresh: 3s</span>
+    <button class="btn btn-download" onclick="downloadLogsText()">&#11015; Text</button>
+    <button class="btn btn-download" onclick="downloadLogs()">&#11015; JSON</button>
+    <button class="btn" onclick="toggleRefresh()">Pause</button>
+    <button class="btn btn-primary" onclick="fetchAll()">Refresh Now</button>
+  </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('monitor')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Monitor</button>
+  <button class="tab-btn" onclick="switchTab('settings')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+  <button class="tab-btn" onclick="switchTab('audit')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>Audit &amp; Evaluation</button>
+</div>
+
+<!-- ═══════════ MONITOR TAB ═══════════ -->
+<div class="tab-content active" id="tab-monitor">
+
+<!-- Stats Row -->
+<div class="stats-row" id="statsRow">
+  <div class="stat-card">
+    <div class="stat-label">Agent Chains</div>
+    <div class="stat-value accent" id="statChains">0</div>
+    <div class="stat-sub" id="statRequests">0 total LLM calls</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Entities Masked</div>
+    <div class="stat-value green" id="statEntities">0</div>
+    <div class="stat-sub" id="statEntityTypes"></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Tokens Restored</div>
+    <div class="stat-value cyan" id="statTokens">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Tool Calls</div>
+    <div class="stat-value purple" id="statToolCalls">0</div>
+    <div class="stat-sub" id="statToolsUsed"></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Avg Latency</div>
+    <div class="stat-value orange" id="statLatency">0ms</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Errors</div>
+    <div class="stat-value" id="statErrors" style="color:var(--red)">0</div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main" id="mainContent">
+  <!-- Chain List -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Agent Chains</span>
+      <span style="font-size:12px;color:var(--text-dim)" id="chainCount">0 chains</span>
+    </div>
+    <div class="panel-body" id="chainList">
+      <div class="empty-state">
+        <div class="empty-state-icon">&#128269;</div>
+        <div class="empty-state-text">No requests yet</div>
+        <div class="empty-state-sub">Send a message through a connected client to see it here</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chain Detail -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Chain Detail</span>
+      <span style="font-size:12px;color:var(--text-dim)" id="detailMeta"></span>
+    </div>
+    <div class="panel-body" id="chainDetail">
+      <div class="empty-state">
+        <div class="empty-state-icon">&#128065;</div>
+        <div class="empty-state-text">Select a chain to inspect</div>
+        <div class="empty-state-sub">See the complete agent pipeline for each user query</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end tab-monitor -->
+
+<!-- ═══════════ SETTINGS TAB ═══════════ -->
+<div class="tab-content" id="tab-settings">
+<div style="display:flex; gap:0; min-height:600px; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--surface)">
+
+  <!-- Settings Left Nav -->
+  <div style="width:200px; min-width:200px; background:var(--bg-dim); border-right:1px solid var(--border); padding:16px 0">
+    <div style="padding:0 16px 12px; font-size:11px; text-transform:uppercase; color:var(--text-dim); font-weight:600; letter-spacing:0.5px">Configuration</div>
+    <button class="settings-nav-btn active" onclick="switchSettingsSection('license')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      License
+    </button>
+    <button class="settings-nav-btn" onclick="switchSettingsSection('database')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      Database
+    </button>
+    <button class="settings-nav-btn" onclick="switchSettingsSection('connections')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+      Connections
+    </button>
+    <button class="settings-nav-btn" onclick="switchSettingsSection('policies')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Policies
+    </button>
+    <button class="settings-nav-btn" onclick="switchSettingsSection('apikeys')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+      API Keys
+    </button>
+    <div style="margin-top:16px; padding:0 16px 12px; font-size:11px; text-transform:uppercase; color:var(--text-dim); font-weight:600; letter-spacing:0.5px">Tuning</div>
+    <button class="settings-nav-btn" onclick="switchSettingsSection('runtime')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Runtime
+    </button>
+  </div>
+
+  <!-- Settings Content Area -->
+  <div style="flex:1; overflow-y:auto; max-height:75vh">
+
+    <!-- ── License Section ── -->
+    <div class="settings-section active" id="settings-license" style="padding:24px">
+      <div style="font-size:18px; font-weight:600; margin-bottom:4px">License</div>
+      <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">Activate your Avarna Privacy Gateway license key to unlock API key creation.</div>
+
+      <div id="licenseStatus" style="padding:16px; background:var(--bg-dim); border-radius:8px; margin-bottom:20px; font-size:13px">
+        Loading...
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap">
+        <div style="flex:1; min-width:280px">
+          <label style="font-size:12px; font-weight:600; color:var(--text-dim); display:block; margin-bottom:6px">License Key</label>
+          <input class="form-input" id="licenseKeyInput" placeholder="PGW-005-xxxxxxxxxxxx-xxxxxxxx" style="font-family:monospace; font-size:13px">
+        </div>
+        <div style="min-width:200px">
+          <label style="font-size:12px; font-weight:600; color:var(--text-dim); display:block; margin-bottom:6px">Organization</label>
+          <input class="form-input" id="licenseOrgInput" placeholder="Your Company Name">
+        </div>
+        <button class="btn btn-accent" onclick="activateLicense()" style="height:36px">Activate</button>
+      </div>
+      <div id="licenseMsg" style="margin-top:12px; font-size:12px"></div>
+
+      <div style="margin-top:24px; padding:16px; background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.15); border-radius:8px; font-size:12px; color:var(--text-dim)">
+        <div style="font-weight:600; color:var(--text); margin-bottom:6px">How licensing works</div>
+        <div>Your license key controls how many API keys you can create. Without a license, you get 1 API key (trial mode). Contact Avarna to purchase a license for your deployment.</div>
+      </div>
+    </div>
+
+    <!-- ── Database Section ── -->
+    <div class="settings-section" id="settings-database" style="display:none; padding:24px">
+      <div style="font-size:18px; font-weight:600; margin-bottom:4px">Database</div>
+      <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">Internal database used for vault storage, entity graph, API keys, sessions, and audit logs. Configured during first-time setup.</div>
+
+      <div id="dbStatusPanel" style="padding:20px; background:var(--bg-dim); border-radius:8px; margin-bottom:20px">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px">
+          <div id="dbStatusDot" style="width:12px; height:12px; border-radius:50%; background:#6b7280; flex-shrink:0"></div>
+          <div>
+            <div id="dbStatusLabel" style="font-size:15px; font-weight:600">Checking...</div>
+            <div id="dbStatusSub" style="font-size:12px; color:var(--text-dim)"></div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px">
+          <div style="padding:14px; background:var(--surface); border-radius:6px; border:1px solid var(--border)">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--text-dim); font-weight:600; margin-bottom:6px">Engine</div>
+            <div id="dbType" style="font-size:14px; font-weight:600">—</div>
+          </div>
+          <div style="padding:14px; background:var(--surface); border-radius:6px; border:1px solid var(--border)">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--text-dim); font-weight:600; margin-bottom:6px">Host</div>
+            <div id="dbHost" style="font-size:13px; font-family:monospace; word-break:break-all">—</div>
+          </div>
+          <div style="padding:14px; background:var(--surface); border-radius:6px; border:1px solid var(--border)">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--text-dim); font-weight:600; margin-bottom:6px">Server Version</div>
+            <div id="dbVersion" style="font-size:13px">—</div>
+          </div>
+        </div>
+
+        <!-- Connection Pool -->
+        <div id="dbPoolSection" style="margin-top:16px; display:none">
+          <div style="font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px">Connection Pool</div>
+          <div style="display:flex; gap:16px; flex-wrap:wrap">
+            <div style="padding:10px 16px; background:var(--surface); border-radius:6px; border:1px solid var(--border); text-align:center">
+              <div style="font-size:20px; font-weight:700" id="dbPoolSize">—</div>
+              <div style="font-size:10px; color:var(--text-dim); text-transform:uppercase">Pool Size</div>
+            </div>
+            <div style="padding:10px 16px; background:var(--surface); border-radius:6px; border:1px solid var(--border); text-align:center">
+              <div style="font-size:20px; font-weight:700" id="dbPoolActive">—</div>
+              <div style="font-size:10px; color:var(--text-dim); text-transform:uppercase">Active</div>
+            </div>
+            <div style="padding:10px 16px; background:var(--surface); border-radius:6px; border:1px solid var(--border); text-align:center">
+              <div style="font-size:20px; font-weight:700" id="dbPoolOverflow">—</div>
+              <div style="font-size:10px; color:var(--text-dim); text-transform:uppercase">Overflow</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px">
+        <button class="btn btn-accent" onclick="loadDatabaseStatus()">Refresh Status</button>
+      </div>
+
+      <div style="margin-top:24px; padding:16px; background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.15); border-radius:8px; font-size:12px; color:var(--text-dim)">
+        <div style="font-weight:600; color:var(--text); margin-bottom:6px">About the internal database</div>
+        <div>This database stores PII vault mappings, entity graph, API keys, agent sessions, classification cache, and audit logs. It was configured during the first-time setup wizard. To change the database, update the setup configuration and restart the gateway.</div>
+      </div>
+    </div><!-- end settings-database -->
+
+    <!-- ── Connections Section ── -->
+    <div class="settings-section" id="settings-connections" style="display:none">
+<div id="tab-connections">
+  <div class="conn-page">
+    <div class="conn-grid">
+      <!-- Left: Connection List -->
+      <div class="conn-list-panel">
+        <div class="conn-list-header">
+          <span class="panel-title">Connections</span>
+          <button class="btn btn-accent" onclick="showNewConnectionForm()">+ Add</button>
+        </div>
+        <div class="conn-list-body" id="connList">
+          <div class="empty-state" style="padding:40px 20px">
+            <div class="empty-state-icon">&#128268;</div>
+            <div class="empty-state-text">No connections yet</div>
+            <div class="empty-state-sub">Add an LLM provider to start proxying requests</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Connection Form -->
+      <div class="conn-form-panel">
+        <div class="conn-form-header">
+          <span class="panel-title" id="connFormTitle">New Connection</span>
+          <span style="font-size:12px;color:var(--text-dim)" id="connFormMeta"></span>
+        </div>
+        <div class="conn-form-body" id="connFormBody">
+          <!-- Provider type selector -->
+          <div class="form-group" style="display:none">
+            <label class="form-label">Connection Type</label>
+            <select class="form-select" id="connType" onchange="onConnTypeChange()">
+              <option value="llm" selected>LLM Provider</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Provider</label>
+            <select class="form-select" id="connProvider" onchange="onProviderChange(true)">
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Name</label>
+            <input class="form-input" id="connName" placeholder="e.g. My OpenAI Key">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">API Key</label>
+              <input class="form-input" id="connApiKey" type="password" placeholder="sk-...">
+              <div class="form-hint" id="connApiKeyHint"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Endpoint</label>
+              <input class="form-input" id="connEndpoint" placeholder="https://api.openai.com/v1">
+            </div>
+          </div>
+
+          <!-- Models editor (LLM connections only) -->
+          <div class="form-group" id="connModelsGroup">
+            <label class="form-label">Models</label>
+            <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px">
+              Add every model you want exposed by this provider. Star one as the default. Tag them so task-aware clients can pick the right one.
+            </div>
+            <div id="modelsList"></div>
+            <div style="display:flex; gap:6px; margin-top:8px; align-items:center; flex-wrap:wrap">
+              <input class="form-input" id="newModelId" placeholder="Add a model e.g. gpt-4o" style="flex:1; min-width:180px"/>
+              <input class="form-input" id="newModelTags" placeholder="tags (comma-separated)" style="flex:1; min-width:160px"/>
+              <button class="btn btn-link" onclick="addModelFromInputs()">+ Add model</button>
+            </div>
+            <div style="margin-top:10px; font-size:11px; color:var(--text-dim)">Suggested for this provider:</div>
+            <div class="model-chips" id="modelSuggestions"></div>
+            <!-- Legacy hidden input — still populated on save for back-compat with single-model clients -->
+            <input type="hidden" id="connModel">
+          </div>
+
+          <!-- Extra fields (collection, namespace, etc.) -->
+          <div id="extraFieldsContainer"></div>
+
+          <div class="test-result" id="testResult"></div>
+
+          <div class="form-actions">
+            <button class="btn btn-success" onclick="testConnection()">Test Connection</button>
+            <button class="btn btn-accent" onclick="saveConnection()">Save</button>
+            <button class="btn" onclick="clearForm()">Cancel</button>
+            <button class="btn btn-danger" id="btnDelete" style="display:none;margin-left:auto" onclick="deleteConnection()">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- end tab-connections -->
+    </div><!-- end settings-connections -->
+
+    <!-- ── Policies Section ── -->
+    <div class="settings-section" id="settings-policies" style="display:none">
+<div id="tab-policies">
+  <div class="conn-layout">
+    <div class="conn-sidebar">
+      <div class="conn-sidebar-header">
+        <div>Policies</div>
+        <div style="display:flex; gap:6px">
+          <button class="btn-add" onclick="toggleTemplatePicker()">+ From Template</button>
+          <button class="btn-add" onclick="newPolicy()">+ New</button>
+        </div>
+      </div>
+      <div id="templatePicker" style="display:none; padding:12px 16px; border-bottom:1px solid var(--border);">
+        <div style="font-size:11px; text-transform:uppercase; color:var(--text-dim); margin-bottom:8px">Clone a template</div>
+        <div id="templateList" style="display:flex; flex-direction:column; gap:6px"></div>
+      </div>
+      <div id="policyList" class="conn-list"></div>
+    </div>
+
+    <div class="conn-form-panel">
+      <div id="policyEmpty" class="empty-state" style="padding:60px 20px">
+        <div class="empty-state-icon">&#128737;</div>
+        <div class="empty-state-text">Select or create a policy</div>
+        <div class="empty-state-sub">Policies define which PII is detected, how it's masked, and what happens on Critical combinations.</div>
+      </div>
+
+      <div id="policyForm" style="display:none">
+        <div class="conn-form-header">
+          <div>
+            <div id="policyFormTitle" style="font-size:16px; font-weight:600">Edit Policy</div>
+            <div id="policyFormMeta" style="font-size:11px; color:var(--text-dim); margin-top:3px"></div>
+          </div>
+          <div>
+            <button class="btn-link" onclick="cancelPolicy()">Cancel</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Name</label>
+          <input class="form-input" id="polName" placeholder="e.g. EU Strict Production"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input class="form-input" id="polDesc" placeholder="Short description of intent"/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Entity Detection</label>
+          <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px">
+            Toggle which PII types to detect and pick a base criticality for each.
+          </div>
+          <div id="entityRuleGrid" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr) 80px 110px); gap:6px 18px; align-items:center; font-size:12px"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Combination Rules</label>
+          <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px">
+            When these entities co-occur in a request, escalate criticality.
+          </div>
+          <div id="combRuleList"></div>
+          <button class="btn-link" onclick="addCombRule()" style="margin-top:8px">+ Add Combination Rule</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Actions per Criticality</label>
+          <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px">
+            What to do when a request hits each criticality level.
+          </div>
+          <div id="actionGrid" style="display:grid; grid-template-columns:110px 130px 90px; gap:6px; align-items:center; font-size:12px"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Custom Detection Patterns</label>
+          <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px">
+            Add region/industry-specific PII formats. Standard patterns (SSN, email, phone, etc.) are always active &mdash; these are additional.
+          </div>
+          <div style="overflow-x:auto">
+            <table id="patternTable" style="width:100%; border-collapse:collapse; font-size:11px">
+              <thead>
+                <tr style="background:var(--bg-dim); text-align:left">
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border); font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">Name</th>
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border); font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">Category</th>
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border); font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">Sensitivity</th>
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border); font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase; min-width:180px">Regex Pattern</th>
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border); font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase; min-width:180px">Cue-Word Regex</th>
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border); font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">Confidence</th>
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border); font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">Always Mask</th>
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border); font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">On</th>
+                  <th style="padding:6px 8px; border-bottom:1px solid var(--border)"></th>
+                </tr>
+              </thead>
+              <tbody id="patternRows"></tbody>
+            </table>
+          </div>
+          <button class="btn-link" onclick="addPatternRow()" style="margin-top:8px">+ Add Pattern</button>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-primary" onclick="savePolicy()">Save Policy</button>
+          <button class="btn-link" onclick="cancelPolicy()">Cancel</button>
+          <div style="flex:1"></div>
+          <button class="btn-danger" id="polDeleteBtn" onclick="deletePolicy()" style="display:none">Delete</button>
+        </div>
+        <div id="polMsg" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+</div><!-- end tab-policies -->
+    </div><!-- end settings-policies -->
+
+    <!-- ── API Keys Section ── -->
+    <div class="settings-section" id="settings-apikeys" style="display:none">
+<div id="tab-apikeys">
+  <div class="conn-layout">
+    <div class="conn-sidebar">
+      <div class="conn-sidebar-header">
+        <div>API Keys</div>
+        <button class="btn-add" onclick="newApiKey()">+ New</button>
+      </div>
+      <div id="apiKeyList" class="conn-list"></div>
+    </div>
+
+    <div class="conn-form-panel">
+      <div id="apikeyEmpty" class="empty-state" style="padding:60px 20px">
+        <div class="empty-state-icon">&#128273;</div>
+        <div class="empty-state-text">Select or create an API key</div>
+        <div class="empty-state-sub">Every key must point to a Policy. Optionally restrict which LLM connections it can reach.</div>
+      </div>
+
+      <div id="apiKeyForm" style="display:none">
+        <div class="conn-form-header">
+          <div>
+            <div id="apiKeyFormTitle" style="font-size:16px; font-weight:600">API Key</div>
+            <div id="apiKeyFormMeta" style="font-size:11px; color:var(--text-dim); margin-top:3px"></div>
+          </div>
+          <button class="btn-link" onclick="cancelApiKey()">Cancel</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Name</label>
+          <input class="form-input" id="keyName" placeholder="e.g. EU Retail Production"/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input class="form-input" id="keyDesc" placeholder="Optional"/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Policy *</label>
+          <select class="form-select" id="keyPolicy"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Allowed LLM Connections</label>
+          <div style="font-size:11px; color:var(--text-dim); margin-bottom:6px">
+            Leave all unchecked = allow any. Check specific connections to restrict.
+          </div>
+          <div id="keyConnChecks" style="display:flex; flex-direction:column; gap:4px; font-size:12px"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Tags (comma-separated)</label>
+          <input class="form-input" id="keyTags" placeholder="e.g. eu, retail"/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Rate Limit (requests/min, 0 = unlimited)</label>
+          <input class="form-input" id="keyRate" type="number" min="0" value="0"/>
+        </div>
+
+        <div id="newKeyBanner" style="display:none; padding:12px; background:rgba(34,197,94,0.1); border:1px solid var(--green); border-radius:6px; margin-bottom:12px">
+          <div style="font-weight:600; color:var(--green); margin-bottom:6px">Copy this key now — it won't be shown again</div>
+          <div style="font-family:monospace; font-size:12px; word-break:break-all; padding:8px; background:var(--bg-dark); border-radius:4px" id="newKeyValue"></div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-primary" onclick="saveApiKey()">Save</button>
+          <button class="btn-link" onclick="cancelApiKey()">Cancel</button>
+          <div style="flex:1"></div>
+          <button class="btn-link" id="keyRotateBtn" onclick="rotateApiKey()" style="display:none">Rotate</button>
+          <button class="btn-danger" id="keyRevokeBtn" onclick="revokeApiKey()" style="display:none">Revoke</button>
+          <button class="btn-danger" id="keyDeleteBtn" onclick="deleteApiKey()" style="display:none">Delete</button>
+        </div>
+        <div id="keyMsg" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+</div><!-- end tab-apikeys -->
+    </div><!-- end settings-apikeys -->
+
+    <!-- ── Runtime Settings Section ── -->
+    <div class="settings-section" id="settings-runtime" style="display:none; padding:24px">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px">
+        <div style="font-size:18px; font-weight:600">Runtime Settings</div>
+        <div id="runtimeSaveStatus" style="font-size:12px; color:var(--text-dim)"></div>
+      </div>
+      <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">
+        Tunable parameters that take effect immediately &mdash; no restart required. Changes are persisted in the database.
+      </div>
+
+      <div id="runtimeSettingsContainer">
+        <div style="text-align:center; padding:40px; color:var(--text-dim)">Loading settings&hellip;</div>
+      </div>
+
+      <div style="margin-top:20px; display:flex; gap:10px; align-items:center">
+        <button class="btn btn-accent" onclick="saveRuntimeSettings()">Save Changes</button>
+        <button class="btn" onclick="loadRuntimeSettings()">Reset</button>
+        <div id="runtimeMsg" style="font-size:12px; margin-left:12px"></div>
+      </div>
+
+      <div style="margin-top:24px; padding:16px; background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.15); border-radius:8px; font-size:12px; color:var(--text-dim)">
+        <div style="font-weight:600; color:var(--text); margin-bottom:6px">How runtime settings work</div>
+        <div>Settings follow a priority chain: <strong>Database</strong> (set here) &rarr; <strong>Environment variable</strong> &rarr; <strong>Default</strong>.
+        Changes made here are stored in the database and picked up within 10 seconds by all gateway instances.
+        Critical settings like encryption keys and database URLs cannot be changed from this UI &mdash; they remain environment-variable only.</div>
+      </div>
+    </div><!-- end settings-runtime -->
+
+  </div><!-- end settings content area -->
+</div><!-- end settings flex container -->
+</div><!-- end tab-settings -->
+
+<!-- ═══════════ AUDIT & EVALUATION TAB ═══════════ -->
+<div class="tab-content" id="tab-audit">
+<div class="audit-container">
+
+  <!-- Sub Navigation -->
+  <div class="audit-sub-nav">
+    <button class="active" onclick="switchAuditView('overview')">Overview</button>
+    <button onclick="switchAuditView('entities')">Entity Audit Log</button>
+  </div>
+
+  <!-- VIEW: OVERVIEW -->
+  <div class="audit-view active" id="audit-view-overview">
+    <!-- KPIs -->
+    <div class="kpi-grid" id="auditKpiGrid">
+      <div class="kpi-card blue">
+        <div class="kpi-label">Total Entities</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+        <div class="kpi-sub">Across all requests</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Masked</div>
+        <div class="kpi-value" id="kpiMasked">—</div>
+        <div class="kpi-sub">Successfully masked</div>
+      </div>
+      <div class="kpi-card gold">
+        <div class="kpi-label">Round-Trip OK</div>
+        <div class="kpi-value" id="kpiRoundTrip">—</div>
+        <div class="kpi-sub">Mask → LLM → Unmask</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">Failed</div>
+        <div class="kpi-value" id="kpiFailed">—</div>
+        <div class="kpi-sub">Round-trip failures</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">Avg Confidence</div>
+        <div class="kpi-value" id="kpiConfidence">—</div>
+        <div class="kpi-sub">Detection score</div>
+      </div>
+      <div class="kpi-card cyan">
+        <div class="kpi-label">Total Requests</div>
+        <div class="kpi-value" id="kpiRequests">—</div>
+        <div class="kpi-sub">Unique requests</div>
+      </div>
+    </div>
+
+    <!-- Entity Type Breakdown -->
+    <div class="audit-panel">
+      <div class="audit-panel-header">
+        <div class="audit-panel-title">&#x1F4CA; Entity Type Breakdown</div>
+      </div>
+      <div class="audit-panel-body">
+        <div class="breakdown-grid" id="entityBreakdown"></div>
+      </div>
+    </div>
+
+    <!-- Hourly Trend Chart -->
+    <div class="audit-panel">
+      <div class="audit-panel-header">
+        <div class="audit-panel-title">&#x1F4C8; 24-Hour Entity Trend</div>
+      </div>
+      <div class="audit-panel-body">
+        <div class="chart-container">
+          <div class="chart-bars" id="trendChart"></div>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:var(--accent)"></span> Entities Detected</span>
+          <span><span class="legend-dot" style="background:#158a4a"></span> Round-Trip Success</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Policy & Classifier Breakdown -->
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+      <div class="audit-panel">
+        <div class="audit-panel-header">
+          <div class="audit-panel-title">&#x1F4DC; By Policy</div>
+        </div>
+        <div class="audit-panel-body" id="policyBreakdown"></div>
+      </div>
+      <div class="audit-panel">
+        <div class="audit-panel-header">
+          <div class="audit-panel-title">&#x1F916; By Classifier Method</div>
+        </div>
+        <div class="audit-panel-body" id="classifierBreakdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: ENTITY AUDIT LOG -->
+  <div class="audit-view" id="audit-view-entities">
+    <div class="audit-panel">
+      <div class="audit-table-controls">
+        <div class="filter-group">
+          <select class="filter-select" id="filterEntityType" onchange="loadAuditLog()">
+            <option value="">All Entity Types</option>
+            <option value="PERSON">PERSON</option>
+            <option value="EMAIL">EMAIL</option>
+            <option value="PHONE">PHONE</option>
+            <option value="SSN">SSN</option>
+            <option value="DATE_OF_BIRTH">DATE_OF_BIRTH</option>
+            <option value="ADDRESS">ADDRESS</option>
+            <option value="CREDIT_CARD">CREDIT_CARD</option>
+            <option value="PAN_CARD">PAN_CARD</option>
+            <option value="INSURANCE_ID">INSURANCE_ID</option>
+          </select>
+          <select class="filter-select" id="filterRoundTrip" onchange="loadAuditLog()">
+            <option value="">All Statuses</option>
+            <option value="success">Round-Trip OK</option>
+            <option value="failed">Round-Trip Failed</option>
+            <option value="pending">Pending</option>
+          </select>
+          <input type="text" class="filter-input" id="filterSession" placeholder="Session ID..." oninput="debounceAuditLoad()">
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span id="tableCount" style="font-size:12px; color:var(--text-dim)"></span>
+          <button class="btn btn-sm" onclick="exportAuditCSV()">&#x1F4E5; Export CSV</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="audit-data-table" id="auditTable">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Entity Type</th>
+              <th>Original Value</th>
+              <th>Mask Token</th>
+              <th>Confidence</th>
+              <th>Classifier</th>
+              <th>Policy Action</th>
+              <th>Round-Trip</th>
+              <th>Model</th>
+              <th>Session</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+
+      <div class="audit-pagination">
+        <div class="audit-pagination-info" id="auditPageInfo">—</div>
+        <div style="display:flex; gap:4px;">
+          <button class="btn btn-sm" onclick="auditPrevPage()" id="btnAuditPrev" disabled>&#x2190; Prev</button>
+          <button class="btn btn-sm" onclick="auditNextPage()" id="btnAuditNext">Next &#x2192;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div><!-- end tab-audit -->
+
+
+<script>
+  const BASE = window.location.origin;
+  let autoRefresh = true;
+  let refreshTimer = null;
+  let selectedChainId = null;
+  let chains = [];
+
+  // ── Fetch Data ──
+  async function fetchAll() {
+    try {
+      const [chainsRes, summaryRes] = await Promise.all([
+        fetch(`${BASE}/dashboard/chains?limit=100`),
+        fetch(`${BASE}/dashboard/summary`),
+      ]);
+      const chainsData = await chainsRes.json();
+      const summary = await summaryRes.json();
+
+      chains = chainsData.chains || [];
+      renderStats(summary);
+      renderChainList(chains);
+
+      if (selectedChainId) {
+        const chain = chains.find(c => c.chain_id === selectedChainId);
+        if (chain) {
+          // Skip re-render while the user has any step expanded — prevents
+          // scroll positions inside stage-content cards from resetting every 3s.
+          if (openStepKeys.size > 0) {
+            document.getElementById('refreshStatus').textContent =
+              'Auto-refresh: paused (step open)';
+          } else {
+            renderChainDetail(chain);
+            document.getElementById('refreshStatus').textContent =
+              autoRefresh ? 'Auto-refresh: 3s' : 'Auto-refresh: paused';
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Dashboard fetch error:', err);
+    }
+  }
+
+  // ── Download Logs ──
+  async function downloadLogs() {
+    try {
+      const res = await fetch(`${BASE}/dashboard/download`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'privacy_gateway_logs.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Download error:', err);
+      alert('Failed to download logs');
+    }
+  }
+
+  // ── Copy stage content (reads text from sibling stage-content / table) ──
+  function copyStage(btn) {
+    const stage = btn.closest('.pipeline-stage');
+    if (!stage) return;
+    // Try stage-content first, then entity-table, then any text
+    const content = stage.querySelector('.stage-content');
+    const table = stage.querySelector('.entity-table');
+    let text = '';
+    if (content) {
+      text = content.innerText || content.textContent || '';
+    } else if (table) {
+      // Build tab-separated from table rows
+      const rows = table.querySelectorAll('tr');
+      const lines = [];
+      rows.forEach(row => {
+        const cells = row.querySelectorAll('th, td');
+        lines.push(Array.from(cells).map(c => (c.innerText || c.textContent || '').trim()).join('\t'));
+      });
+      text = lines.join('\n');
+    }
+    if (!text) { text = stage.innerText || ''; }
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    }).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+      btn.textContent = 'Copied!'; btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  }
+
+  // ── Download as formatted plain text ──
+  async function downloadLogsText() {
+    try {
+      const res = await fetch(`${BASE}/dashboard/download`);
+      const data = await res.json();
+      const chains = data.chains || [];
+      if (!chains.length) { alert('No logs to download.'); return; }
+
+      const lines = [];
+      chains.forEach((chain, ci) => {
+        lines.push('═'.repeat(80));
+        lines.push(`CHAIN #${ci + 1}  |  ID: ${chain.chain_id || '?'}  |  ${chain.timestamp || ''}`);
+        lines.push(`User Query: ${chain.user_query || '(empty)'}`);
+        lines.push(`Model: ${chain.model || '?'}  |  Session: ${chain.session_id || '?'}`);
+        lines.push(`Status: ${chain.has_error ? 'ERROR' : 'OK'}  |  Total Latency: ${chain.total_latency_ms || 0}ms`);
+        lines.push('═'.repeat(80));
+
+        const steps = chain.steps || [];
+        steps.forEach((step, si) => {
+          lines.push('');
+          const label = step.response_type === 'tool_call'
+            ? `STEP ${si+1}: Tool Call — ${(step.tool_calls||[]).map(tc=>tc.tool_name).join(', ')}`
+            : step.response_type === 'error'
+            ? `STEP ${si+1}: Error`
+            : `STEP ${si+1}: LLM Response`;
+          lines.push(label);
+          lines.push('─'.repeat(50));
+
+          // PII entities
+          if (step.entities && step.entities.length > 0) {
+            lines.push(`  PII Detected (${step.entities.length}):`);
+            lines.push('  ' + ['Type','Original','Token','Decision'].join('\t'));
+            step.entities.forEach(e => {
+              const decision = e.classifier_reason
+                ? `[${e.classifier_method||'?'}] ${e.classifier_reason}`
+                : '(no classifier)';
+              lines.push('  ' + [e.type, e.original, e.token, decision].join('\t'));
+            });
+            lines.push('');
+          }
+
+          // Original input
+          const origMsgs = step.original_messages || [];
+          const origParts = origMsgs.filter(m=>m.role!=='system').map(m=>`[${m.role}] ${m.content}`);
+          if (origParts.length) {
+            lines.push('  INPUT (Original):');
+            origParts.forEach(p => lines.push('    ' + p));
+            lines.push('');
+          }
+
+          // Masked input
+          const maskedMsgs = step.masked_messages || [];
+          const maskedParts = maskedMsgs.filter(m=>m.role!=='system').map(m=>`[${m.role}] ${m.content}`);
+          if (maskedParts.length) {
+            lines.push('  SENT TO LLM (Masked):');
+            maskedParts.forEach(p => lines.push('    ' + p));
+            lines.push('');
+          }
+
+          // Tool calls
+          if (step.tool_calls && step.tool_calls.length > 0) {
+            step.tool_calls.forEach(tc => {
+              lines.push(`  TOOL: ${tc.tool_name}`);
+              lines.push(`    Args (masked): ${tc.arguments_masked || ''}`);
+              lines.push(`    Args (unmasked): ${tc.arguments_unmasked || ''}`);
+            });
+            lines.push('');
+          }
+
+          // LLM Response Raw
+          if (step.llm_response_raw) {
+            lines.push('  LLM RESPONSE (Raw):');
+            lines.push('    ' + step.llm_response_raw);
+            lines.push('');
+          }
+
+          // Unmasked Response
+          if (step.llm_response_unmasked) {
+            lines.push('  RESPONSE (Unmasked):');
+            lines.push('    ' + step.llm_response_unmasked);
+            lines.push('');
+          }
+
+          // Error
+          if (step.error) {
+            lines.push('  ERROR: ' + step.error);
+            lines.push('');
+          }
+
+          lines.push(`  Latency: ${step.latency_ms || 0}ms`);
+        });
+
+        // Final response
+        if (chain.final_response) {
+          lines.push('');
+          lines.push('FINAL RESPONSE TO AGENT:');
+          lines.push('─'.repeat(50));
+          lines.push(chain.final_response);
+        }
+        lines.push('');
+        lines.push('');
+      });
+
+      // Summary
+      const s = data.summary || {};
+      lines.push('═'.repeat(80));
+      lines.push('SUMMARY');
+      lines.push('─'.repeat(50));
+      lines.push(`Total Chains: ${s.total_chains || 0}`);
+      lines.push(`Total Requests: ${s.total_requests || 0}`);
+      lines.push(`Entities Masked: ${s.total_entities_masked || 0}`);
+      lines.push(`Tokens Restored: ${s.total_tokens_restored || 0}`);
+      lines.push(`Avg Latency: ${s.avg_latency_ms || 0}ms`);
+      lines.push(`Errors: ${s.error_count || 0}`);
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `privacy_gateway_logs_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Text download error:', err);
+      alert('Failed to download text logs');
+    }
+  }
+
+  // ── Render Stats ──
+  function renderStats(s) {
+    document.getElementById('statChains').textContent = s.total_chains || 0;
+    document.getElementById('statRequests').textContent = (s.total_requests || 0) + ' total LLM calls';
+    document.getElementById('statEntities').textContent = s.total_entities_masked || 0;
+    document.getElementById('statTokens').textContent = s.total_tokens_restored || 0;
+    document.getElementById('statLatency').textContent = (s.avg_latency_ms || 0) + 'ms';
+    document.getElementById('statErrors').textContent = s.error_count || 0;
+
+    // Tool calls
+    const tools = s.tools_used || {};
+    const totalToolCalls = Object.values(tools).reduce((a, b) => a + b, 0);
+    document.getElementById('statToolCalls').textContent = totalToolCalls;
+    const toolStr = Object.entries(tools).map(([k, v]) => `${k}: ${v}`).join(', ');
+    document.getElementById('statToolsUsed').textContent = toolStr || 'none';
+
+    // Entity types
+    const types = s.entity_types || {};
+    const typeStr = Object.entries(types).map(([k, v]) => `${k}: ${v}`).join(', ');
+    document.getElementById('statEntityTypes').textContent = typeStr;
+  }
+
+  // ── Render Chain List ──
+  function renderChainList(chainList) {
+    const container = document.getElementById('chainList');
+    document.getElementById('chainCount').textContent = chainList.length + ' chains';
+
+    if (chainList.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">&#128269;</div>
+          <div class="empty-state-text">No requests yet</div>
+          <div class="empty-state-sub">Send a message through a connected client to see it here</div>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = chainList.map(chain => {
+      const isActive = chain.chain_id === selectedChainId;
+      return `
+        <div class="chain-item ${isActive ? 'active' : ''}" onclick="selectChain('${chain.chain_id}')">
+          <div class="chain-meta">
+            <span class="chain-model">${escHtml(chain.model || 'unknown')}</span>
+            <span class="chain-time">${escHtml(chain.time_ago)}</span>
+          </div>
+          <div class="chain-query">${escHtml(chain.user_query || '(no query captured)')}</div>
+          <div class="chain-badges">
+            <span class="badge badge-steps">${chain.total_steps} step${chain.total_steps !== 1 ? 's' : ''}</span>
+            ${chain.total_entities_masked > 0 ? `<span class="badge badge-entities">${chain.total_entities_masked} PII</span>` : ''}
+            ${chain.total_tool_calls > 0 ? `<span class="badge badge-tools">${chain.tools_used.join(', ')}</span>` : ''}
+            <span class="badge badge-latency">${chain.total_latency_ms}ms</span>
+            ${chain.has_error ? `<span class="badge badge-error">Error</span>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ── Select Chain ──
+  function selectChain(chainId) {
+    selectedChainId = chainId;
+    const chain = chains.find(c => c.chain_id === chainId);
+    if (chain) renderChainDetail(chain);
+    renderChainList(chains);
+  }
+
+  // ── Render Chain Detail ──
+  function renderChainDetail(chain) {
+    const container = document.getElementById('chainDetail');
+    // Preserve scroll position across auto-refresh re-renders
+    const scrollTop = container.scrollTop;
+    document.getElementById('detailMeta').textContent =
+      `${chain.provider || '?'} / ${chain.model || '?'} / ${chain.total_latency_ms}ms total`;
+
+    const steps = chain.steps || [];
+
+    let html = `<div class="chain-detail">`;
+
+    // Summary bar
+    html += `
+      <div class="chain-summary-bar">
+        <div class="chain-summary-item"><strong>${chain.total_steps}</strong> LLM calls</div>
+        <div class="chain-summary-item"><strong>${chain.total_entities_masked}</strong> entities masked</div>
+        <div class="chain-summary-item"><strong>${chain.total_tokens_restored}</strong> tokens restored</div>
+        <div class="chain-summary-item"><strong>${chain.total_tool_calls}</strong> tool calls</div>
+        ${chain.tools_used.length > 0 ? `<div class="chain-summary-item">Tools: <strong>${escHtml(chain.tools_used.join(', '))}</strong></div>` : ''}
+      </div>`;
+
+    // User query
+    if (chain.user_query) {
+      html += `
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot" style="background:var(--accent)"></div>
+            <span class="stage-label">User Query</span>
+            <button class="stage-copy" onclick="event.stopPropagation();copyStage(this)">Copy</button>
+          </div>
+          <div class="stage-content">${escHtml(chain.user_query)}</div>
+        </div>
+        <div class="pipeline-arrow">&#8595;</div>`;
+    }
+
+    // Steps
+    steps.forEach((step, idx) => {
+      const typeClass = step.response_type === 'tool_call' ? 'step-tool-call'
+                      : step.response_type === 'error' ? 'step-error'
+                      : 'step-content';
+
+      const stepLabel = step.response_type === 'tool_call'
+        ? `Tool Call: ${(step.tool_calls || []).map(tc => tc.tool_name).join(', ') || 'unknown'}`
+        : step.response_type === 'error'
+        ? `Error`
+        : `LLM Response`;
+
+      const stepKey = `${chain.chain_id}:${idx}`;
+      html += `
+        <div class="step-item ${typeClass}">
+          <div class="step-header" data-step-key="${stepKey}" onclick="toggleStep(this)">
+            <div class="step-number">${idx + 1}</div>
+            <span class="step-label">${escHtml(stepLabel)}</span>
+            <div class="step-badges">
+              ${step.entities_masked > 0 ? `<span class="badge badge-entities">${step.entities_masked} PII</span>` : ''}
+              <span class="badge badge-latency">${step.latency_ms}ms</span>
+            </div>
+            <span class="step-expand">&#9654;</span>
+          </div>
+          <div class="step-body">
+            ${renderStepBody(step)}
+          </div>
+        </div>`;
+
+      if (idx < steps.length - 1) {
+        html += `<div class="pipeline-arrow">&#8595;</div>`;
+      }
+    });
+
+    // Final response
+    if (chain.final_response) {
+      html += `
+        <div class="pipeline-arrow">&#8595;</div>
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot" style="background:var(--green)"></div>
+            <span class="stage-label">Final Response to Agent</span>
+            <button class="stage-copy" onclick="event.stopPropagation();copyStage(this)">Copy</button>
+          </div>
+          <div class="stage-content">${escHtml(chain.final_response)}</div>
+        </div>`;
+    }
+
+    html += `</div>`;
+    container.innerHTML = html;
+    // Re-apply any previously-opened step bodies so auto-refresh doesn't
+    // collapse what the user was reading, and restore scroll position.
+    reapplyOpenSteps();
+    container.scrollTop = scrollTop;
+  }
+
+  // ── Render Step Body (expandable inner detail) ──
+  function renderStepBody(step) {
+    let html = '';
+
+    // Entity table for this step
+    if (step.entities && step.entities.length > 0) {
+      html += `
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot" style="background:var(--pink)"></div>
+            <span class="stage-label">PII Detected (${step.entities.length})</span>
+            <button class="stage-copy" onclick="event.stopPropagation();copyStage(this)">Copy</button>
+          </div>
+          <table class="entity-table">
+            <thead><tr><th>Type</th><th>Original</th><th>Token</th><th>Decision</th></tr></thead>
+            <tbody>
+              ${step.entities.map(e => {
+                const isPassthrough = e.token === '(passthrough)';
+                const decision = e.classifier_reason
+                  ? `<span style="font-size:10px; color:${e.classifier_is_pii===false?'var(--gold)':'var(--text-dim)'}">`
+                    + `[${e.classifier_method || '?'}] ${escHtml(e.classifier_reason).slice(0,80)}</span>`
+                  : `<span style="font-size:10px; color:var(--text-dim)">(no classifier)</span>`;
+                const tokenCell = isPassthrough
+                  ? `<span style="color:var(--gold); font-size:11px; font-style:italic">passthrough</span>`
+                  : `<span class="pii-token">${escHtml(e.token)}</span>`;
+                return `
+                <tr>
+                  <td><span class="entity-type type-${e.type}">${escHtml(e.type)}</span></td>
+                  <td><span class="pii-original">${escHtml(e.original)}</span></td>
+                  <td>${tokenCell}</td>
+                  <td>${decision}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    // Original messages
+    const origContent = extractUserContent(step.original_messages);
+    if (origContent && origContent !== '(empty)') {
+      html += `
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot" style="background:var(--accent)"></div>
+            <span class="stage-label">Input (Original)</span>
+            <button class="stage-copy" onclick="event.stopPropagation();copyStage(this)">Copy</button>
+          </div>
+          <div class="stage-content">${highlightPII(origContent, step.entities, 'original')}</div>
+        </div>
+        <div class="pipeline-arrow">&#8595;</div>`;
+    }
+
+    // Masked messages
+    const maskedContent = extractUserContent(step.masked_messages);
+    if (maskedContent && maskedContent !== '(empty)') {
+      html += `
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot" style="background:var(--red)"></div>
+            <span class="stage-label">Sent to LLM (Masked)</span>
+            <button class="stage-copy" onclick="event.stopPropagation();copyStage(this)">Copy</button>
+          </div>
+          <div class="stage-content">${highlightPII(maskedContent, step.entities, 'token')}</div>
+        </div>
+        <div class="pipeline-arrow">&#8595;</div>`;
+    }
+
+    // Tool calls
+    if (step.tool_calls && step.tool_calls.length > 0) {
+      step.tool_calls.forEach(tc => {
+        html += `
+          <div class="tool-call-card">
+            <div class="tool-call-name">&#128295; ${escHtml(tc.tool_name)}</div>
+            <div class="tool-args-label">Arguments (Masked — sent to tool):</div>
+            <div class="tool-args-content">${escHtml(formatJson(tc.arguments_masked))}</div>
+            <div class="tool-args-label">Arguments (Unmasked — after restore):</div>
+            <div class="tool-args-content">${escHtml(formatJson(tc.arguments_unmasked))}</div>
+          </div>`;
+      });
+    }
+
+    // LLM Raw response
+    if (step.llm_response_raw) {
+      html += `
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot" style="background:var(--orange)"></div>
+            <span class="stage-label">LLM Response (Raw)</span>
+            <button class="stage-copy" onclick="event.stopPropagation();copyStage(this)">Copy</button>
+          </div>
+          <div class="stage-content">${highlightPII(step.llm_response_raw, step.entities, 'token')}</div>
+        </div>
+        <div class="pipeline-arrow">&#8595;</div>`;
+    }
+
+    // Unmasked response
+    if (step.llm_response_unmasked) {
+      html += `
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot" style="background:var(--green)"></div>
+            <span class="stage-label">Response (Unmasked)</span>
+            <button class="stage-copy" onclick="event.stopPropagation();copyStage(this)">Copy</button>
+          </div>
+          <div class="stage-content">${escHtml(step.llm_response_unmasked)}</div>
+        </div>`;
+    }
+
+    // Error
+    if (step.error) {
+      html += `
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot" style="background:var(--red)"></div>
+            <span class="stage-label">Error</span>
+            <button class="stage-copy" onclick="event.stopPropagation();copyStage(this)">Copy</button>
+          </div>
+          <div class="stage-content" style="border-color:var(--red)">${escHtml(step.error)}</div>
+        </div>`;
+    }
+
+    return html;
+  }
+
+  // ── Toggle step expand/collapse ──
+  // Expanded steps are tracked across auto-refresh re-renders so the view
+  // doesn't collapse every 3s when the dashboard polls the backend.
+  const openStepKeys = new Set();   // keys: `${chain_id}:${step_idx}`
+
+  function toggleStep(headerEl) {
+    const body = headerEl.nextElementSibling;
+    const arrow = headerEl.querySelector('.step-expand');
+    body.classList.toggle('open');
+    arrow.classList.toggle('open');
+    const key = headerEl.dataset.stepKey;
+    if (key) {
+      if (body.classList.contains('open')) openStepKeys.add(key);
+      else openStepKeys.delete(key);
+    }
+    // When the last step is collapsed, immediately re-render with latest
+    // data so the user sees fresh content without waiting for the next poll.
+    if (openStepKeys.size === 0 && selectedChainId) {
+      const chain = chains.find(c => c.chain_id === selectedChainId);
+      if (chain) renderChainDetail(chain);
+      document.getElementById('refreshStatus').textContent =
+        autoRefresh ? 'Auto-refresh: 3s' : 'Auto-refresh: paused';
+    }
+  }
+
+  function reapplyOpenSteps() {
+    document.querySelectorAll('#chainDetail .step-header').forEach(hdr => {
+      const key = hdr.dataset.stepKey;
+      if (key && openStepKeys.has(key)) {
+        const body = hdr.nextElementSibling;
+        const arrow = hdr.querySelector('.step-expand');
+        if (body && !body.classList.contains('open')) body.classList.add('open');
+        if (arrow) arrow.classList.add('open');
+      }
+    });
+  }
+
+  // ── Helpers ──
+  function extractUserContent(messages) {
+    if (!messages || messages.length === 0) return '(empty)';
+    const parts = messages
+      .filter(m => m.role !== 'system')
+      .map(m => `[${m.role}] ${m.content}`);
+    return parts.join('\n');
+  }
+
+  function highlightPII(text, entities, mode) {
+    let result = escHtml(text);
+    if (!entities) return result;
+    entities.forEach(ent => {
+      if (mode === 'original' && ent.original) {
+        const escaped = escHtml(ent.original);
+        result = result.replaceAll(escaped, `<span class="pii-original">${escaped}</span>`);
+      } else if (mode === 'token' && ent.token) {
+        const escaped = escHtml(ent.token);
+        result = result.replaceAll(escaped, `<span class="pii-token">${escaped}</span>`);
+      }
+    });
+    return result;
+  }
+
+  function formatJson(str) {
+    if (!str) return '';
+    try {
+      return JSON.stringify(JSON.parse(str), null, 2);
+    } catch {
+      return str;
+    }
+  }
+
+  function escHtml(s) {
+    if (!s) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function toggleRefresh() {
+    autoRefresh = !autoRefresh;
+    const btn = document.querySelector('.header-right .btn:not(.btn-primary):not(.btn-download)');
+    btn.textContent = autoRefresh ? 'Pause' : 'Resume';
+    document.getElementById('refreshStatus').textContent =
+      autoRefresh ? 'Auto-refresh: 3s' : 'Auto-refresh: paused';
+
+    if (autoRefresh) startAutoRefresh();
+    else clearInterval(refreshTimer);
+  }
+
+  function startAutoRefresh() {
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(() => {
+      if (autoRefresh) fetchAll();
+    }, 3000);
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  TAB SWITCHING
+  // ═══════════════════════════════════════════════════════
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+
+    document.querySelector(`.tab-btn[onclick="switchTab('${tabName}')"]`).classList.add('active');
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+
+    // Show auto-refresh controls only on Monitor tab
+    const monitorControls = document.getElementById('monitorControls');
+    if (monitorControls) {
+      monitorControls.style.display = tabName === 'monitor' ? 'flex' : 'none';
+    }
+
+    if (tabName === 'settings') {
+      // Load license status on settings open
+      loadLicenseStatus();
+    }
+    if (tabName === 'audit') {
+      // Load audit overview on tab open
+      loadAuditOverview();
+    }
+  }
+
+  // ─── Settings Sub-Section Navigation ───────────────────────
+  function switchSettingsSection(section) {
+    document.querySelectorAll('.settings-nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.settings-section').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
+
+    event.target.closest('.settings-nav-btn').classList.add('active');
+    const el = document.getElementById(`settings-${section}`);
+    el.style.display = 'block';
+    el.classList.add('active');
+
+    if (section === 'database') { loadDatabaseStatus(); }
+    if (section === 'connections') { loadProviders(); loadConnections(); }
+    if (section === 'policies') { loadEntities(); loadTemplates(); loadPolicies(); }
+    if (section === 'apikeys') { loadPoliciesForKeyForm(); loadConnectionsForKeyForm(); loadApiKeys(); }
+    if (section === 'license') { loadLicenseStatus(); }
+    if (section === 'runtime') { loadRuntimeSettings(); }
+  }
+
+  // ─── Database Status ───────────────────────────────────────
+  async function loadDatabaseStatus() {
+    try {
+      const r = await fetch(`${BASE}/api/v1/database/status`);
+      const d = await r.json();
+
+      const dot = document.getElementById('dbStatusDot');
+      const label = document.getElementById('dbStatusLabel');
+      const sub = document.getElementById('dbStatusSub');
+      const typeEl = document.getElementById('dbType');
+      const hostEl = document.getElementById('dbHost');
+      const versionEl = document.getElementById('dbVersion');
+
+      const DB_TYPE_LABELS = {
+        postgresql: 'PostgreSQL',
+        mysql: 'MySQL',
+        mssql: 'SQL Server',
+        sqlite: 'SQLite',
+        oracle: 'Oracle',
+      };
+
+      if (d.status === 'connected') {
+        dot.style.background = '#22c55e';
+        label.textContent = 'Connected';
+        label.style.color = '#22c55e';
+        sub.textContent = 'Database is live and accepting queries';
+        typeEl.textContent = DB_TYPE_LABELS[d.type] || d.type || '—';
+        hostEl.textContent = d.host || '—';
+        // Truncate long version strings (e.g. PostgreSQL 15.4 on x86_64 ...)
+        const ver = d.server_version || '—';
+        versionEl.textContent = ver.length > 80 ? ver.substring(0, 80) + '...' : ver;
+
+        if (d.pool) {
+          document.getElementById('dbPoolSection').style.display = 'block';
+          document.getElementById('dbPoolSize').textContent = d.pool.size ?? '—';
+          document.getElementById('dbPoolActive').textContent = d.pool.checked_out ?? '—';
+          document.getElementById('dbPoolOverflow').textContent = d.pool.overflow ?? '—';
+        }
+      } else if (d.status === 'disconnected' || d.status === 'error') {
+        dot.style.background = '#ef4444';
+        label.textContent = d.status === 'error' ? 'Connection Error' : 'Disconnected';
+        label.style.color = '#ef4444';
+        sub.textContent = d.error || 'Database is not reachable. Check your configuration.';
+        typeEl.textContent = DB_TYPE_LABELS[d.type] || d.type || '—';
+        hostEl.textContent = d.host || '—';
+        versionEl.textContent = '—';
+        document.getElementById('dbPoolSection').style.display = 'none';
+      } else {
+        dot.style.background = '#f59e0b';
+        label.textContent = 'Not Configured';
+        label.style.color = '#f59e0b';
+        sub.textContent = 'No database configured. Run the setup wizard or set GATEWAY_DATABASE_URL.';
+        typeEl.textContent = '—';
+        hostEl.textContent = '—';
+        versionEl.textContent = '—';
+        document.getElementById('dbPoolSection').style.display = 'none';
+      }
+    } catch (err) {
+      console.error('Failed to load database status:', err);
+      document.getElementById('dbStatusLabel').textContent = 'Error loading status';
+      document.getElementById('dbStatusDot').style.background = '#ef4444';
+    }
+  }
+
+  // ─── License Management ────────────────────────────────────
+  async function loadLicenseStatus() {
+    try {
+      const r = await fetch(`${BASE}/api/v1/license`);
+      const d = await r.json();
+      const el = document.getElementById('licenseStatus');
+      const isActive = d.is_active;
+      const maxKeys = d.max_api_keys || 1;
+      const org = d.organization || '(none)';
+      const activatedAt = d.activated_at ? new Date(d.activated_at).toLocaleDateString() : 'N/A';
+      const trialDaysLeft = d.trial_days_remaining ?? 30;
+      const trialExpired = d.trial_expired || false;
+      const trialDuration = d.trial_duration_days || 30;
+
+      let badge;
+      if (isActive) {
+        badge = `<span style="display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;background:rgba(34,197,94,0.12);color:var(--green)">Licensed</span>`;
+      } else if (trialExpired) {
+        badge = `<span style="display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;background:rgba(239,68,68,0.15);color:var(--red)">Trial Expired</span>`;
+      } else {
+        badge = `<span style="display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;background:rgba(245,158,11,0.12);color:#f59e0b">Trial — ${trialDaysLeft} day${trialDaysLeft !== 1 ? 's' : ''} left</span>`;
+      }
+
+      // Trial expiry warning banner
+      let warningBanner = '';
+      if (!isActive && trialExpired) {
+        warningBanner = `
+          <div style="padding:14px 16px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:8px; margin-bottom:16px">
+            <div style="font-weight:600; color:var(--red); margin-bottom:4px">Trial Expired — Gateway Blocked</div>
+            <div style="font-size:12px; color:var(--text-dim)">Your ${trialDuration}-day trial has ended. All API and proxy requests are blocked. Activate a license key below to restore service.</div>
+          </div>`;
+      } else if (!isActive && trialDaysLeft <= 7 && trialDaysLeft > 0) {
+        warningBanner = `
+          <div style="padding:14px 16px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:8px; margin-bottom:16px">
+            <div style="font-weight:600; color:#f59e0b; margin-bottom:4px">Trial Expiring Soon</div>
+            <div style="font-size:12px; color:var(--text-dim)">Only ${trialDaysLeft} day${trialDaysLeft !== 1 ? 's' : ''} remaining. Activate a license key to avoid service interruption.</div>
+          </div>`;
+      }
+
+      // Progress bar for trial
+      let trialProgress = '';
+      if (!isActive) {
+        const elapsed = trialDuration - trialDaysLeft;
+        const pct = Math.min(100, Math.round((elapsed / trialDuration) * 100));
+        const barColor = trialExpired ? 'var(--red)' : (trialDaysLeft <= 7 ? '#f59e0b' : 'var(--accent)');
+        trialProgress = `
+          <div style="margin-top:12px">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-dim); margin-bottom:4px">
+              <span>Trial Period</span>
+              <span>${trialExpired ? 'Expired' : trialDaysLeft + ' of ' + trialDuration + ' days remaining'}</span>
+            </div>
+            <div style="height:6px; background:var(--bg-dark); border-radius:3px; overflow:hidden">
+              <div style="height:100%; width:${pct}%; background:${barColor}; border-radius:3px; transition:width 0.3s"></div>
+            </div>
+          </div>`;
+      }
+
+      el.innerHTML = `
+        ${warningBanner}
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+          <div style="font-size:15px; font-weight:600">License Status</div>
+          ${badge}
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px">
+          <div><div style="font-size:10px;text-transform:uppercase;color:var(--text-dim);margin-bottom:2px">Plan</div><div style="font-weight:600">${isActive ? (maxKeys >= 999 ? 'Unlimited' : maxKeys + ' API Keys') : 'Trial (1 API Key)'}</div></div>
+          <div><div style="font-size:10px;text-transform:uppercase;color:var(--text-dim);margin-bottom:2px">Organization</div><div style="font-weight:600">${org}</div></div>
+          <div><div style="font-size:10px;text-transform:uppercase;color:var(--text-dim);margin-bottom:2px">${isActive ? 'Activated' : 'Trial Started'}</div><div style="font-weight:600">${isActive ? activatedAt : (d.trial_started_at ? new Date(d.trial_started_at).toLocaleDateString() : 'N/A')}</div></div>
+          <div><div style="font-size:10px;text-transform:uppercase;color:var(--text-dim);margin-bottom:2px">Storage</div><div style="font-weight:600">${d.storage_backend || 'in-memory'}</div></div>
+        </div>
+        ${trialProgress}
+        ${isActive ? `<div style="margin-top:12px"><button class="btn btn-danger" onclick="deactivateLicense()" style="font-size:11px;padding:4px 12px">Deactivate</button></div>` : ''}
+      `;
+    } catch(e) {
+      document.getElementById('licenseStatus').textContent = 'Failed to load license status';
+    }
+  }
+
+  async function activateLicense() {
+    const key = document.getElementById('licenseKeyInput').value.trim();
+    const org = document.getElementById('licenseOrgInput').value.trim();
+    if (!key) { document.getElementById('licenseMsg').innerHTML = '<span style="color:var(--red)">Enter a license key</span>'; return; }
+
+    try {
+      const r = await fetch(`${BASE}/api/v1/license/activate`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ license_key: key, organization: org })
+      });
+      const d = await r.json();
+      if (r.ok) {
+        document.getElementById('licenseMsg').innerHTML = `<span style="color:var(--green)">License activated! Plan: ${d.max_api_keys >= 999 ? 'Unlimited' : d.max_api_keys + ' API keys'}</span>`;
+        document.getElementById('licenseKeyInput').value = '';
+        loadLicenseStatus();
+      } else {
+        document.getElementById('licenseMsg').innerHTML = `<span style="color:var(--red)">${d.detail || 'Invalid key'}</span>`;
+      }
+    } catch(e) {
+      document.getElementById('licenseMsg').innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+    }
+  }
+
+  async function deactivateLicense() {
+    if (!confirm('Deactivate license? You will revert to trial mode (1 API key).')) return;
+    try {
+      await fetch(`${BASE}/api/v1/license/deactivate`, { method: 'POST' });
+      loadLicenseStatus();
+    } catch(e) {}
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  CONNECTIONS MANAGEMENT
+  // ═══════════════════════════════════════════════════════
+
+  let allProviders = {};
+  let allConnections = [];
+  let editingConnId = null;
+  // Models editor state — list of {id, tags[]} + which is marked default
+  let editingModels = [];
+  let editingDefaultModel = null;
+
+  function renderModelsList() {
+    const container = document.getElementById('modelsList');
+    if (!container) return;
+    if (editingModels.length === 0) {
+      container.innerHTML = '<div style="font-size:11px; color:var(--text-dim); padding:8px 0">No models yet — click a suggestion chip below or add one manually.</div>';
+      return;
+    }
+    container.innerHTML = editingModels.map((m, i) => {
+      const isDefault = m.id === editingDefaultModel;
+      const star = isDefault
+        ? '<span title="Default" style="color:var(--gold)">★</span>'
+        : '<span title="Make default" style="color:var(--text-dim); cursor:pointer" onclick="setDefaultModel(' + i + ')">☆</span>';
+      const tags = (m.tags || []).map((t, ti) =>
+        `<span class="model-chip selected" style="font-size:10px; padding:1px 6px">${escHtml(t)} <span style="cursor:pointer; margin-left:3px" onclick="removeModelTag(${i},${ti})">&times;</span></span>`
+      ).join('');
+      return `
+        <div style="display:flex; gap:8px; align-items:center; padding:6px 8px; border:1px solid var(--border); border-radius:4px; margin-bottom:6px; background:var(--surface)">
+          ${star}
+          <span style="font-family:monospace; font-size:12px; font-weight:500; min-width:160px">${escHtml(m.id)}</span>
+          <div style="flex:1; display:flex; flex-wrap:wrap; gap:3px; align-items:center">${tags || '<span style="font-size:10px; color:var(--text-dim)">no tags</span>'}</div>
+          <input class="form-input" style="flex:0 0 120px; padding:3px 6px; font-size:11px" placeholder="+ tag" onkeydown="onTagKey(event, ${i})"/>
+          <button class="btn-link" title="Remove model" onclick="removeModel(${i})" style="color:var(--red)">&times;</button>
+        </div>`;
+    }).join('');
+  }
+
+  function addModelFromInputs() {
+    const idEl = document.getElementById('newModelId');
+    const tagsEl = document.getElementById('newModelTags');
+    const id = idEl.value.trim();
+    if (!id) return;
+    if (editingModels.some(m => m.id === id)) {
+      idEl.value = ''; tagsEl.value = '';
+      return;
+    }
+    const tags = tagsEl.value.split(',').map(s => s.trim()).filter(Boolean);
+    editingModels.push({id, tags});
+    if (!editingDefaultModel) editingDefaultModel = id;
+    idEl.value = ''; tagsEl.value = '';
+    renderModelsList();
+    // Refresh suggestion chips to mark it as added
+    onProviderChange(false);
+  }
+
+  function addSuggestedModel(modelId) {
+    if (editingModels.some(m => m.id === modelId)) return;
+    editingModels.push({id: modelId, tags: []});
+    if (!editingDefaultModel) editingDefaultModel = modelId;
+    renderModelsList();
+    onProviderChange(false);
+  }
+
+  function removeModel(idx) {
+    const removed = editingModels.splice(idx, 1)[0];
+    if (removed && removed.id === editingDefaultModel) {
+      editingDefaultModel = editingModels.length ? editingModels[0].id : null;
+    }
+    renderModelsList();
+    onProviderChange(false);
+  }
+
+  function setDefaultModel(idx) {
+    if (editingModels[idx]) editingDefaultModel = editingModels[idx].id;
+    renderModelsList();
+  }
+
+  function onTagKey(ev, modelIdx) {
+    if (ev.key === 'Enter' || ev.key === ',') {
+      ev.preventDefault();
+      const val = ev.target.value.trim().replace(/,$/, '');
+      if (val && editingModels[modelIdx]) {
+        editingModels[modelIdx].tags = editingModels[modelIdx].tags || [];
+        if (!editingModels[modelIdx].tags.includes(val)) {
+          editingModels[modelIdx].tags.push(val);
+        }
+        ev.target.value = '';
+        renderModelsList();
+      }
+    }
+  }
+
+  function removeModelTag(modelIdx, tagIdx) {
+    if (editingModels[modelIdx] && editingModels[modelIdx].tags) {
+      editingModels[modelIdx].tags.splice(tagIdx, 1);
+      renderModelsList();
+    }
+  }
+
+  async function loadProviders() {
+    try {
+      const res = await fetch(`${BASE}/api/v1/providers`);
+      allProviders = await res.json();
+      onConnTypeChange();
+    } catch (err) {
+      console.error('Failed to load providers:', err);
+    }
+  }
+
+  async function loadConnections() {
+    try {
+      const res = await fetch(`${BASE}/api/v1/connections`);
+      const data = await res.json();
+      // Only LLM connections — DB is configured via setup wizard, RAG belongs in User Frontend
+      allConnections = data.filter(c => c.type === 'llm');
+      renderConnList();
+    } catch (err) {
+      console.error('Failed to load connections:', err);
+    }
+  }
+
+  function renderConnList() {
+    const container = document.getElementById('connList');
+    if (allConnections.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding:40px 20px">
+          <div class="empty-state-icon">&#128268;</div>
+          <div class="empty-state-text">No connections yet</div>
+          <div class="empty-state-sub">Add an LLM provider to start proxying requests</div>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = allConnections.map(conn => {
+      const isActive = conn.id === editingConnId;
+      const typeIcon = '&#129302;'; // LLM robot icon
+      const statusClass = conn.is_active ? 'active' : conn.test_status === 'success' ? 'success' : (conn.test_status || '').startsWith('failed') ? 'failed' : 'inactive';
+
+      const modelCount = (conn.models && conn.models.length) || (conn.model ? 1 : 0);
+      const modelSummary = conn.default_model
+        ? `${conn.default_model}${modelCount > 1 ? ' +' + (modelCount - 1) : ''}`
+        : (conn.model || '');
+      return `
+        <div class="conn-item ${isActive ? 'active' : ''}" onclick="editConnection('${conn.id}')">
+          <div class="conn-item-icon ${conn.type}">${typeIcon}</div>
+          <div class="conn-item-info">
+            <div class="conn-item-name">${escHtml(conn.name)}</div>
+            <div class="conn-item-meta">
+              <span>${escHtml(conn.provider)}</span>
+              <span>${escHtml(modelSummary)}</span>
+              <span>${conn.api_key_masked}</span>
+            </div>
+          </div>
+          <div class="conn-status-dot ${statusClass}" title="${conn.is_active ? 'Active' : conn.test_status || 'untested'}"></div>
+        </div>`;
+    }).join('');
+  }
+
+  // ── Provider Dropdown Logic ──
+
+  function onConnTypeChange(skipProviderUpdate) {
+    const type = document.getElementById('connType').value;
+    const providerSelect = document.getElementById('connProvider');
+    const previousValue = providerSelect.value;
+    providerSelect.innerHTML = '';
+
+    for (const [key, cfg] of Object.entries(allProviders)) {
+      if (cfg.type === type) {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = cfg.name;
+        providerSelect.appendChild(opt);
+      }
+    }
+
+    // Restore previous selection if it still exists in the new list
+    if (previousValue) {
+      const exists = Array.from(providerSelect.options).some(o => o.value === previousValue);
+      if (exists) providerSelect.value = previousValue;
+    }
+
+    if (!skipProviderUpdate) onProviderChange();
+  }
+
+  function onProviderChange(fillDefaults) {
+    const provider = document.getElementById('connProvider').value;
+    const cfg = allProviders[provider];
+    if (!cfg) return;
+
+    // Determine if we should fill defaults:
+    // - Always fill when explicitly requested (fillDefaults === true)
+    // - Fill when creating new (not editing)
+    // - Don't fill when loading an existing connection into the form
+    const shouldFillDefaults = fillDefaults === true || (!editingConnId && fillDefaults !== false);
+    const defaults = cfg.defaults || {};
+
+    if (shouldFillDefaults) {
+      document.getElementById('connEndpoint').value = defaults.endpoint || '';
+      document.getElementById('connName').value = cfg.name || '';
+      // Seed editingModels with the provider default model if we're creating new
+      if (!editingConnId && defaults.model && editingModels.length === 0) {
+        editingModels = [{id: defaults.model, tags: []}];
+        editingDefaultModel = defaults.model;
+      }
+    }
+
+    // Show/hide API key field based on provider's required fields
+    const fields = cfg.fields || [];
+    document.getElementById('connApiKey').closest('.form-row').style.display =
+      fields.includes('api_key') ? '' : 'none';
+
+    // Show endpoint field only if provider uses it
+    document.getElementById('connEndpoint').closest('.form-group').style.display =
+      fields.includes('endpoint') ? '' : 'none';
+
+    // Show models editor only for LLM providers
+    const modelsGroup = document.getElementById('connModelsGroup');
+    if (modelsGroup) modelsGroup.style.display = fields.includes('model') ? '' : 'none';
+
+    // Hint text
+    const hint = document.getElementById('connApiKeyHint');
+    if (cfg.auth_type === 'none') hint.textContent = 'No API key needed';
+    else if (cfg.description) hint.textContent = cfg.description;
+    else hint.textContent = '';
+
+    // Suggested-model chips — clicking adds to editingModels
+    const suggContainer = document.getElementById('modelSuggestions');
+    const providerModels = cfg.models || [];
+    if (suggContainer) {
+      if (providerModels.length > 0) {
+        suggContainer.innerHTML = providerModels.map(m => {
+          const already = editingModels.some(em => em.id === m);
+          const cls = already ? ' selected' : '';
+          return `<span class="model-chip${cls}" onclick="addSuggestedModel('${escHtml(m)}')">${escHtml(m)}</span>`;
+        }).join('');
+      } else {
+        suggContainer.innerHTML = '<span style="font-size:11px; color:var(--text-dim)">No suggestions for this provider — add manually below.</span>';
+      }
+    }
+
+    renderModelsList();
+
+    // Extra fields (collection name, db credentials, etc.)
+    const extraContainer = document.getElementById('extraFieldsContainer');
+    const extraFields = cfg.extra_fields || [];
+    if (extraFields.length > 0) {
+      extraContainer.innerHTML = extraFields.map(f => `
+        <div class="form-group">
+          <label class="form-label">${escHtml(f.label)}</label>
+          <input class="form-input extra-field" data-key="${escHtml(f.key)}"
+                 placeholder="${escHtml(f.placeholder || '')}"
+                 value="${escHtml(f.default || '')}"
+                 ${f.key === 'db_password' ? 'type="password"' : ''}>
+        </div>
+      `).join('');
+    } else {
+      extraContainer.innerHTML = '';
+    }
+  }
+
+  function selectModel(chip, model) {
+    document.getElementById('connModel').value = model;
+    document.querySelectorAll('.model-chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+  }
+
+  // ── Form Actions ──
+
+  function showNewConnectionForm() {
+    editingConnId = null;
+    document.getElementById('connFormTitle').textContent = 'New Connection';
+    document.getElementById('connFormMeta').textContent = '';
+    document.getElementById('btnDelete').style.display = 'none';
+    clearFormFields();
+    onConnTypeChange();  // Rebuilds provider dropdown + fills defaults for first provider
+    renderConnList();
+  }
+
+  function clearFormFields() {
+    document.getElementById('connName').value = '';
+    document.getElementById('connApiKey').value = '';
+    document.getElementById('connModel').value = '';
+    document.getElementById('connEndpoint').value = '';
+    document.getElementById('testResult').className = 'test-result';
+    document.getElementById('testResult').style.display = 'none';
+    document.getElementById('extraFieldsContainer').innerHTML = '';
+    editingModels = [];
+    editingDefaultModel = null;
+    renderModelsList();
+  }
+
+  function clearForm() {
+    editingConnId = null;
+    showNewConnectionForm();
+  }
+
+  function editConnection(connId) {
+    const conn = allConnections.find(c => c.id === connId);
+    if (!conn) return;
+
+    editingConnId = connId;
+    document.getElementById('connFormTitle').textContent = 'Edit Connection';
+    document.getElementById('connFormMeta').innerHTML =
+      conn.is_active ? '<span style="color:var(--green)">&#9679; Active</span>' : '';
+    document.getElementById('btnDelete').style.display = '';
+
+    // Step 0: Seed models editor state from the connection BEFORE calling onProviderChange
+    //         (onProviderChange reads editingModels to render suggestion chip state)
+    editingModels = (conn.models && conn.models.length
+      ? conn.models.map(m => ({id: m.id, tags: Array.isArray(m.tags) ? [...m.tags] : []}))
+      : (conn.model ? [{id: conn.model, tags: []}] : []));
+    editingDefaultModel = conn.default_model || conn.model || (editingModels[0] && editingModels[0].id) || null;
+
+    // Step 1: Set type and rebuild provider dropdown (but DON'T trigger onProviderChange yet)
+    document.getElementById('connType').value = conn.type;
+    onConnTypeChange(true);  // skipProviderUpdate = true
+
+    // Step 2: Set the correct provider BEFORE triggering onProviderChange
+    document.getElementById('connProvider').value = conn.provider;
+
+    // Step 3: Now trigger onProviderChange with fillDefaults=false
+    // so it builds the UI (chips, fields) but doesn't overwrite the connection's values
+    onProviderChange(false);
+
+    // Step 4: Fill in the actual connection values (overriding any defaults)
+    document.getElementById('connName').value = conn.name || '';
+    document.getElementById('connApiKey').value = '';
+    document.getElementById('connApiKey').placeholder = conn.api_key_masked || 'Enter new key to change';
+    document.getElementById('connModel').value = conn.model || '';
+    document.getElementById('connEndpoint').value = conn.endpoint || '';
+
+    // Step 5: Fill extra fields with connection's saved values
+    if (conn.extra) {
+      document.querySelectorAll('.extra-field').forEach(input => {
+        const key = input.dataset.key;
+        if (conn.extra[key] !== undefined) input.value = conn.extra[key];
+      });
+    }
+
+    // Step 6: Highlight active model chip
+    document.querySelectorAll('.model-chip').forEach(c => {
+      c.classList.toggle('selected', c.textContent === conn.model);
+    });
+
+    // Step 7: Show test status
+    const testDiv = document.getElementById('testResult');
+    if (conn.test_status === 'success') {
+      testDiv.className = 'test-result success';
+      testDiv.textContent = 'Last test: Connected';
+      testDiv.style.display = 'block';
+    } else if (conn.test_status && conn.test_status.startsWith('failed')) {
+      testDiv.className = 'test-result error';
+      testDiv.textContent = conn.test_status;
+      testDiv.style.display = 'block';
+    } else {
+      testDiv.style.display = 'none';
+    }
+
+    renderConnList();
+  }
+
+  async function saveConnection() {
+    const type = document.getElementById('connType').value;
+    const provider = document.getElementById('connProvider').value;
+    const name = document.getElementById('connName').value.trim();
+    const apiKey = document.getElementById('connApiKey').value.trim();
+    const model = document.getElementById('connModel').value.trim();
+    const endpoint = document.getElementById('connEndpoint').value.trim();
+
+    if (!name) {
+      alert('Please enter a connection name');
+      return;
+    }
+
+    // Gather extra fields
+    const extra = {};
+    document.querySelectorAll('.extra-field').forEach(input => {
+      if (input.value.trim()) extra[input.dataset.key] = input.value.trim();
+    });
+
+    // Multi-model payload — ensure default is actually in the list
+    const modelsPayload = editingModels.map(m => ({id: m.id, tags: m.tags || []}));
+    let defaultModel = editingDefaultModel;
+    if (defaultModel && !modelsPayload.some(m => m.id === defaultModel)) {
+      defaultModel = modelsPayload.length ? modelsPayload[0].id : null;
+    }
+    // Legacy single-model field — set from default so older clients still work
+    const legacyModel = defaultModel || model;
+
+    try {
+      let res;
+      if (editingConnId) {
+        // Update
+        const body = {
+          name, endpoint, extra,
+          model: legacyModel,
+          models: modelsPayload,
+          default_model: defaultModel,
+        };
+        if (apiKey) body.api_key = apiKey;
+        res = await fetch(`${BASE}/api/v1/connections/${editingConnId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      } else {
+        // Create
+        const body = {
+          name, type, provider, endpoint, extra,
+          model: legacyModel,
+          models: modelsPayload,
+          default_model: defaultModel,
+        };
+        if (apiKey) body.api_key = apiKey;
+        res = await fetch(`${BASE}/api/v1/connections`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      }
+
+      if (!res.ok) {
+        const err = await res.json();
+        alert('Error: ' + (err.detail || JSON.stringify(err)));
+        return;
+      }
+
+      const saved = await res.json();
+      editingConnId = saved.id;
+
+      // Auto-activate if it's the only one of its type
+      const sameType = allConnections.filter(c => c.type === type);
+      if (sameType.length === 0 || (sameType.length === 1 && sameType[0].id === saved.id)) {
+        await fetch(`${BASE}/api/v1/connections/${saved.id}/activate`, { method: 'POST' });
+      }
+
+      await loadConnections();
+      editConnection(saved.id);
+
+      const testDiv = document.getElementById('testResult');
+      testDiv.className = 'test-result success';
+      testDiv.textContent = 'Connection saved!';
+      testDiv.style.display = 'block';
+    } catch (err) {
+      alert('Failed to save: ' + err);
+    }
+  }
+
+  async function testConnection() {
+    const testDiv = document.getElementById('testResult');
+
+    if (!editingConnId) {
+      // Need to save first
+      testDiv.className = 'test-result error';
+      testDiv.textContent = 'Save the connection first, then test it';
+      testDiv.style.display = 'block';
+      return;
+    }
+
+    testDiv.className = 'test-result loading';
+    testDiv.textContent = 'Testing connection...';
+    testDiv.style.display = 'block';
+
+    try {
+      const res = await fetch(`${BASE}/api/v1/connections/${editingConnId}/test`, {
+        method: 'POST',
+      });
+      const result = await res.json();
+
+      // If per-model results were returned, render a breakdown
+      if (result.models && result.models.length > 0) {
+        testDiv.className = 'test-result ' + (result.success ? 'success' : (result.models.some(m=>m.ok) ? 'partial' : 'error'));
+        const rows = result.models.map(m => {
+          const icon = m.ok ? '<span style="color:var(--green); font-weight:600">✓</span>' : '<span style="color:var(--red); font-weight:600">✗</span>';
+          const msg = m.ok ? '' : ' <span style="color:var(--text-dim); font-size:11px">— ' + escHtml((m.message || '').slice(0, 80)) + '</span>';
+          return `<div style="padding:2px 0; font-size:12px">${icon} <span style="font-family:monospace">${escHtml(m.model)}</span>${msg}</div>`;
+        }).join('');
+        const ok = result.models.filter(m=>m.ok).length;
+        const total = result.models.length;
+        testDiv.innerHTML = `<div style="font-weight:600; margin-bottom:6px">${ok}/${total} models OK</div>${rows}`;
+      } else if (result.success) {
+        testDiv.className = 'test-result success';
+        testDiv.textContent = result.message;
+      } else {
+        testDiv.className = 'test-result error';
+        testDiv.textContent = result.message;
+      }
+
+      await loadConnections();
+    } catch (err) {
+      testDiv.className = 'test-result error';
+      testDiv.textContent = 'Test failed: ' + err;
+    }
+  }
+
+  async function deleteConnection() {
+    if (!editingConnId) return;
+    if (!confirm('Delete this connection?')) return;
+
+    try {
+      await fetch(`${BASE}/api/v1/connections/${editingConnId}`, { method: 'DELETE' });
+      editingConnId = null;
+      showNewConnectionForm();
+      await loadConnections();
+    } catch (err) {
+      alert('Delete failed: ' + err);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  POLICIES MANAGEMENT
+  // ═══════════════════════════════════════════════════════
+
+  let allEntities = [];
+  let allTemplates = [];
+  let allPolicies = [];
+  let editingPolicy = null;   // full object or null when creating new
+
+  const CRIT_LEVELS = ['off', 'low', 'medium', 'high', 'critical'];
+  const ACTION_MODES = ['mask', 'passthrough', 'block'];
+
+  async function loadEntities() {
+    try {
+      const res = await fetch(`${BASE}/api/v1/entities`);
+      const data = await res.json();
+      allEntities = data.entities || [];
+    } catch (e) { console.error('loadEntities', e); }
+  }
+
+  async function loadTemplates() {
+    try {
+      const res = await fetch(`${BASE}/api/v1/templates`);
+      allTemplates = await res.json();
+      renderTemplatePicker();
+    } catch (e) { console.error('loadTemplates', e); }
+  }
+
+  async function loadPolicies() {
+    try {
+      const res = await fetch(`${BASE}/api/v1/policies`);
+      allPolicies = await res.json();
+      renderPolicyList();
+    } catch (e) { console.error('loadPolicies', e); }
+  }
+
+  function renderTemplatePicker() {
+    const c = document.getElementById('templateList');
+    if (!c) return;
+    c.innerHTML = allTemplates.map(t => `
+      <button class="btn-link" style="text-align:left; padding:6px 8px; border:1px solid var(--border); border-radius:4px"
+              onclick="cloneTemplate('${t.id}')" title="${escHtml(t.description)}">
+        <div style="font-weight:600; font-size:12px">${escHtml(t.name)}</div>
+        <div style="font-size:10px; color:var(--text-dim)">${escHtml(t.description).slice(0,80)}</div>
+      </button>`).join('');
+  }
+
+  function toggleTemplatePicker() {
+    const el = document.getElementById('templatePicker');
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function renderPolicyList() {
+    const c = document.getElementById('policyList');
+    if (allPolicies.length === 0) {
+      c.innerHTML = `<div class="empty-state" style="padding:40px 20px">
+        <div class="empty-state-icon">&#128737;</div>
+        <div class="empty-state-text">No policies yet</div>
+        <div class="empty-state-sub">Clone a template to get started</div>
+      </div>`;
+      return;
+    }
+    c.innerHTML = allPolicies.map(p => {
+      const isActive = editingPolicy && p.id === editingPolicy.id;
+      const badge = p.based_on_template
+        ? `<span style="font-size:10px; color:var(--text-dim)">from ${p.based_on_template}</span>`
+        : `<span style="font-size:10px; color:var(--text-dim)">custom</span>`;
+      const status = p.disabled ? 'failed' : 'active';
+      return `<div class="conn-item ${isActive ? 'active' : ''}" onclick="editPolicy('${p.id}')">
+        <div class="conn-item-icon llm">&#128737;</div>
+        <div class="conn-item-info">
+          <div class="conn-item-name">${escHtml(p.name)}</div>
+          <div class="conn-item-meta">
+            ${badge}
+            <span>v${p.version}</span>
+            <span>${p.entity_rules.filter(r => r.enabled).length} entities</span>
+          </div>
+        </div>
+        <div class="conn-status-dot ${status}"></div>
+      </div>`;
+    }).join('');
+  }
+
+  function newPolicy() {
+    editingPolicy = {
+      id: null, name: '', description: '',
+      entity_rules: allEntities.map(e => ({entity: e, enabled: false, criticality: 'medium'})),
+      combination_rules: [],
+      criticality_actions: [
+        {level: 'low', action: 'mask', audit: false},
+        {level: 'medium', action: 'mask', audit: true},
+        {level: 'high', action: 'mask', audit: true},
+        {level: 'critical', action: 'mask', audit: true},
+      ],
+      custom_patterns: [],
+      based_on_template: null,
+    };
+    renderPolicyForm();
+  }
+
+  async function cloneTemplate(tplId) {
+    const t = allTemplates.find(x => x.id === tplId);
+    if (!t) return;
+    editingPolicy = {
+      id: null,
+      name: t.name + ' (copy)',
+      description: t.description,
+      entity_rules: JSON.parse(JSON.stringify(t.entity_rules)),
+      combination_rules: JSON.parse(JSON.stringify(t.combination_rules || [])),
+      criticality_actions: JSON.parse(JSON.stringify(t.criticality_actions || [])),
+      custom_patterns: JSON.parse(JSON.stringify(t.custom_patterns || [])),
+      based_on_template: t.id,
+      template_version: t.version,
+    };
+    // Ensure all entities represented
+    for (const e of allEntities) {
+      if (!editingPolicy.entity_rules.find(r => r.entity === e)) {
+        editingPolicy.entity_rules.push({entity: e, enabled: false, criticality: 'medium'});
+      }
+    }
+    document.getElementById('templatePicker').style.display = 'none';
+    renderPolicyForm();
+  }
+
+  async function editPolicy(policyId) {
+    try {
+      const res = await fetch(`${BASE}/api/v1/policies/${policyId}`);
+      const p = await res.json();
+      // Ensure entity rules cover every supported entity (for editing)
+      const existing = new Set(p.entity_rules.map(r => r.entity));
+      for (const e of allEntities) {
+        if (!existing.has(e)) {
+          p.entity_rules.push({entity: e, enabled: false, criticality: 'medium'});
+        }
+      }
+      editingPolicy = p;
+      renderPolicyForm();
+    } catch (e) { console.error(e); }
+  }
+
+  function cancelPolicy() {
+    editingPolicy = null;
+    document.getElementById('policyForm').style.display = 'none';
+    document.getElementById('policyEmpty').style.display = 'block';
+    renderPolicyList();
+  }
+
+  function renderPolicyForm() {
+    document.getElementById('policyEmpty').style.display = 'none';
+    document.getElementById('policyForm').style.display = 'block';
+    const p = editingPolicy;
+    document.getElementById('policyFormTitle').textContent = p.id ? 'Edit Policy' : 'New Policy';
+    document.getElementById('policyFormMeta').textContent = p.based_on_template
+      ? `Based on ${p.based_on_template} v${p.template_version || ''}` : '';
+    document.getElementById('polName').value = p.name || '';
+    document.getElementById('polDesc').value = p.description || '';
+    document.getElementById('polDeleteBtn').style.display = p.id ? 'inline-block' : 'none';
+    renderEntityGrid();
+    renderCombRules();
+    renderActionGrid();
+    renderPatternTable();
+    renderPolicyList();
+  }
+
+  function renderEntityGrid() {
+    const grid = document.getElementById('entityRuleGrid');
+    const hdr = (label) => `<div style="font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">${label}</div>`;
+    // Two-column repeat: Entity | Detect | Criticality | Entity | Detect | Criticality
+    const header = hdr('Entity') + hdr('Detect') + hdr('Criticality') + hdr('Entity') + hdr('Detect') + hdr('Criticality');
+    grid.innerHTML = header + editingPolicy.entity_rules.map((r, i) => `
+      <div>${escHtml(r.entity)}</div>
+      <div><input type="checkbox" ${r.enabled ? 'checked' : ''}
+             onchange="editingPolicy.entity_rules[${i}].enabled = this.checked"/></div>
+      <div>
+        <select onchange="editingPolicy.entity_rules[${i}].criticality = this.value" class="form-select" style="padding:4px">
+          ${CRIT_LEVELS.map(l => `<option value="${l}" ${r.criticality===l?'selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>`).join('');
+  }
+
+  function renderCombRules() {
+    const c = document.getElementById('combRuleList');
+    c.innerHTML = editingPolicy.combination_rules.map((r, i) => `
+      <div style="padding:8px; border:1px solid var(--border); border-radius:4px; margin-bottom:6px">
+        <div style="display:flex; gap:6px; margin-bottom:4px">
+          <input class="form-input" style="flex:1" placeholder="Rule name"
+                 value="${escHtml(r.name)}" onchange="editingPolicy.combination_rules[${i}].name=this.value"/>
+          <button class="btn-link" onclick="editingPolicy.combination_rules.splice(${i},1); renderCombRules();">&times;</button>
+        </div>
+        <div style="font-size:11px; color:var(--text-dim); margin-bottom:4px">Entities (all must co-occur):</div>
+        <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px">
+          ${allEntities.map(e => `
+            <label style="font-size:11px; display:flex; gap:2px; align-items:center; padding:2px 6px; border:1px solid var(--border); border-radius:3px">
+              <input type="checkbox" ${r.entities.includes(e)?'checked':''}
+                     onchange="toggleCombEntity(${i},'${e}',this.checked)"/>
+              ${e}
+            </label>`).join('')}
+        </div>
+        <div style="display:flex; gap:6px; font-size:11px">
+          <label>Escalate to:
+            <select onchange="editingPolicy.combination_rules[${i}].escalate_to=this.value">
+              ${CRIT_LEVELS.map(l => `<option value="${l}" ${r.escalate_to===l?'selected':''}>${l}</option>`).join('')}
+            </select>
+          </label>
+          <label>Action:
+            <select onchange="editingPolicy.combination_rules[${i}].action=this.value">
+              ${ACTION_MODES.map(a => `<option value="${a}" ${r.action===a?'selected':''}>${a}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+      </div>`).join('');
+  }
+
+  function toggleCombEntity(ruleIdx, entity, checked) {
+    const r = editingPolicy.combination_rules[ruleIdx];
+    if (checked && !r.entities.includes(entity)) r.entities.push(entity);
+    if (!checked) r.entities = r.entities.filter(e => e !== entity);
+  }
+
+  function addCombRule() {
+    editingPolicy.combination_rules.push({
+      id: null, name: 'New rule', entities: [],
+      escalate_to: 'critical', action: 'mask',
+    });
+    renderCombRules();
+  }
+
+  function renderActionGrid() {
+    const grid = document.getElementById('actionGrid');
+    const header = `
+      <div style="font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">Level</div>
+      <div style="font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">Action</div>
+      <div style="font-weight:600; color:var(--text-dim); font-size:10px; text-transform:uppercase">Audit</div>`;
+    // Ensure all 4 levels present
+    const levels = ['low','medium','high','critical'];
+    for (const lv of levels) {
+      if (!editingPolicy.criticality_actions.find(a => a.level === lv)) {
+        editingPolicy.criticality_actions.push({level: lv, action: 'mask', audit: true});
+      }
+    }
+    editingPolicy.criticality_actions.sort((a,b) => levels.indexOf(a.level) - levels.indexOf(b.level));
+    grid.innerHTML = header + editingPolicy.criticality_actions.map((a, i) => `
+      <div>${a.level}</div>
+      <div>
+        <select onchange="editingPolicy.criticality_actions[${i}].action=this.value" class="form-select" style="padding:4px">
+          ${ACTION_MODES.map(m => `<option value="${m}" ${a.action===m?'selected':''}>${m}</option>`).join('')}
+        </select>
+      </div>
+      <div><input type="checkbox" ${a.audit?'checked':''}
+             onchange="editingPolicy.criticality_actions[${i}].audit = this.checked"/></div>`).join('');
+  }
+
+  async function savePolicy() {
+    const p = editingPolicy;
+    p.name = document.getElementById('polName').value.trim();
+    p.description = document.getElementById('polDesc').value.trim();
+    if (!p.name) {
+      document.getElementById('polMsg').innerHTML = `<div style="color:var(--red)">Name required</div>`;
+      return;
+    }
+    const body = {
+      name: p.name,
+      description: p.description,
+      entity_rules: p.entity_rules,
+      combination_rules: p.combination_rules,
+      criticality_actions: p.criticality_actions,
+      custom_patterns: (p.custom_patterns || []).map(cp => ({
+        id: cp.id || null,
+        name: cp.name || '',
+        description: cp.description || '',
+        category: (cp.category || '').toUpperCase(),
+        sensitivity: cp.sensitivity || 'high',
+        regex: cp.regex || '',
+        regex_cue: cp.regex_cue || '',
+        confidence: cp.confidence || 0.85,
+        confidence_cue: cp.confidence_cue || 0.92,
+        cue_words: cp.cue_words || [],
+        always_mask: !!cp.always_mask,
+        enabled: cp.enabled !== false,
+      })),
+    };
+    try {
+      const url = p.id ? `${BASE}/api/v1/policies/${p.id}` : `${BASE}/api/v1/policies`;
+      const method = p.id ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        document.getElementById('polMsg').innerHTML = `<div style="color:var(--red)">${escHtml(err.detail || 'Save failed')}</div>`;
+        return;
+      }
+      const saved = await res.json();
+      editingPolicy = saved;
+      document.getElementById('polMsg').innerHTML = `<div style="color:var(--green)">Saved.</div>`;
+      await loadPolicies();
+      renderPolicyForm();
+    } catch (e) {
+      document.getElementById('polMsg').innerHTML = `<div style="color:var(--red)">${escHtml(e.message)}</div>`;
+    }
+  }
+
+  async function deletePolicy() {
+    if (!editingPolicy.id) return;
+    if (!confirm(`Delete policy "${editingPolicy.name}"?`)) return;
+    try {
+      const res = await fetch(`${BASE}/api/v1/policies/${editingPolicy.id}`, {method:'DELETE'});
+      if (!res.ok) {
+        const err = await res.json();
+        const msg = (err.detail && err.detail.message) || err.detail || 'Delete failed';
+        document.getElementById('polMsg').innerHTML = `<div style="color:var(--red)">${escHtml(msg)}</div>`;
+        return;
+      }
+      cancelPolicy();
+      await loadPolicies();
+    } catch (e) {
+      document.getElementById('polMsg').innerHTML = `<div style="color:var(--red)">${escHtml(e.message)}</div>`;
+    }
+  }
+
+  // ── Custom Pattern Table ─────────────────────────────────
+  const SENS_LEVELS = ['low', 'medium', 'high', 'critical'];
+
+  function renderPatternTable() {
+    const tbody = document.getElementById('patternRows');
+    if (!tbody) return;
+    const patterns = editingPolicy.custom_patterns || [];
+    if (patterns.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" style="padding:20px; text-align:center; color:var(--text-dim); font-size:12px">
+        No custom patterns. Click "+ Add Pattern" to define region-specific PII formats.
+      </td></tr>`;
+      return;
+    }
+    const cellStyle = 'padding:5px 8px; border-bottom:1px solid var(--border); vertical-align:top';
+    const inputStyle = 'width:100%; padding:3px 6px; border:1px solid var(--border); border-radius:3px; font-size:11px; background:var(--bg-dim); color:var(--text)';
+    tbody.innerHTML = patterns.map((p, i) => `<tr>
+      <td style="${cellStyle}"><input style="${inputStyle}" value="${escHtml(p.name||'')}" placeholder="e.g. Indian PAN"
+        onchange="editingPolicy.custom_patterns[${i}].name=this.value"/></td>
+      <td style="${cellStyle}"><input style="${inputStyle}; width:100px" value="${escHtml(p.category||'')}" placeholder="PAN_CARD"
+        onchange="editingPolicy.custom_patterns[${i}].category=this.value.toUpperCase()"/></td>
+      <td style="${cellStyle}">
+        <select style="${inputStyle}; width:80px" onchange="editingPolicy.custom_patterns[${i}].sensitivity=this.value">
+          ${SENS_LEVELS.map(s => `<option value="${s}" ${p.sensitivity===s?'selected':''}>${s}</option>`).join('')}
+        </select></td>
+      <td style="${cellStyle}"><input style="${inputStyle}" value="${escHtml(p.regex||'')}" placeholder="\\b[A-Z]{5}\\d{4}[A-Z]\\b"
+        onchange="editingPolicy.custom_patterns[${i}].regex=this.value"/></td>
+      <td style="${cellStyle}"><input style="${inputStyle}" value="${escHtml(p.regex_cue||'')}" placeholder="(?i:pan\\s*(?:is|:)\\s*)..."
+        onchange="editingPolicy.custom_patterns[${i}].regex_cue=this.value"/></td>
+      <td style="${cellStyle}"><input type="number" style="${inputStyle}; width:55px" min="0" max="1" step="0.05"
+        value="${p.confidence||0.85}" onchange="editingPolicy.custom_patterns[${i}].confidence=parseFloat(this.value)"/></td>
+      <td style="${cellStyle}; text-align:center"><input type="checkbox" ${p.always_mask?'checked':''}
+        onchange="editingPolicy.custom_patterns[${i}].always_mask=this.checked"/></td>
+      <td style="${cellStyle}; text-align:center"><input type="checkbox" ${p.enabled!==false?'checked':''}
+        onchange="editingPolicy.custom_patterns[${i}].enabled=this.checked"/></td>
+      <td style="${cellStyle}; text-align:center">
+        <button class="btn-link" style="color:var(--red); font-size:14px; padding:0 4px" title="Remove"
+          onclick="editingPolicy.custom_patterns.splice(${i},1); renderPatternTable();">&times;</button></td>
+    </tr>`).join('');
+  }
+
+  function addPatternRow() {
+    if (!editingPolicy.custom_patterns) editingPolicy.custom_patterns = [];
+    editingPolicy.custom_patterns.push({
+      id: null, name: '', description: '', category: '',
+      sensitivity: 'high', regex: '', regex_cue: '',
+      confidence: 0.85, confidence_cue: 0.92,
+      cue_words: [], always_mask: false, enabled: true,
+    });
+    renderPatternTable();
+    // Scroll to newly added row
+    const tbody = document.getElementById('patternRows');
+    if (tbody && tbody.lastElementChild) {
+      tbody.lastElementChild.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+      const firstInput = tbody.lastElementChild.querySelector('input');
+      if (firstInput) firstInput.focus();
+    }
+  }
+
+
+  // ═══════════════════════════════════════════════════════
+  //  API KEYS MANAGEMENT
+  // ═══════════════════════════════════════════════════════
+
+  let allApiKeys = [];
+  let keyPoliciesCache = [];
+  let keyConnectionsCache = [];
+  let editingApiKey = null;
+
+  async function loadPoliciesForKeyForm() {
+    try {
+      const res = await fetch(`${BASE}/api/v1/policies`);
+      keyPoliciesCache = await res.json();
+    } catch (e) { console.error(e); }
+  }
+  async function loadConnectionsForKeyForm() {
+    try {
+      const res = await fetch(`${BASE}/api/v1/connections`);
+      const data = await res.json();
+      keyConnectionsCache = data.filter(c => c.type === 'llm');
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadApiKeys() {
+    try {
+      const res = await fetch(`${BASE}/api/v1/api-keys`);
+      allApiKeys = await res.json();
+      renderApiKeyList();
+    } catch (e) { console.error(e); }
+  }
+
+  function renderApiKeyList() {
+    const c = document.getElementById('apiKeyList');
+    if (allApiKeys.length === 0) {
+      c.innerHTML = `<div class="empty-state" style="padding:40px 20px">
+        <div class="empty-state-icon">&#128273;</div>
+        <div class="empty-state-text">No API keys yet</div>
+        <div class="empty-state-sub">Create one to start routing traffic</div>
+      </div>`;
+      return;
+    }
+    c.innerHTML = allApiKeys.map(k => {
+      const isActive = editingApiKey && k.key_id === editingApiKey.key_id;
+      const status = k.revoked ? 'failed' : 'active';
+      const policy = keyPoliciesCache.find(p => p.id === k.policy_id);
+      return `<div class="conn-item ${isActive ? 'active' : ''}" onclick="editApiKey('${k.key_id}')">
+        <div class="conn-item-icon llm">&#128273;</div>
+        <div class="conn-item-info">
+          <div class="conn-item-name">${escHtml(k.name)} ${k.revoked?'<span style=\"color:var(--red)\">(revoked)</span>':''}</div>
+          <div class="conn-item-meta">
+            <span>${escHtml(k.key_prefix)}</span>
+            <span>${policy ? escHtml(policy.name) : '<span style=\"color:var(--red)\">no policy</span>'}</span>
+            ${k.tags.length ? `<span>${k.tags.map(escHtml).join(', ')}</span>` : ''}
+          </div>
+        </div>
+        <div class="conn-status-dot ${status}"></div>
+      </div>`;
+    }).join('');
+  }
+
+  function newApiKey() {
+    editingApiKey = {
+      key_id: null, name: '', description: '',
+      policy_id: keyPoliciesCache[0]?.id || '',
+      allowed_connections: [], tags: [], rate_limit_per_min: 0,
+    };
+    renderApiKeyForm();
+    document.getElementById('newKeyBanner').style.display = 'none';
+  }
+
+  async function editApiKey(keyId) {
+    const k = allApiKeys.find(x => x.key_id === keyId);
+    if (!k) return;
+    editingApiKey = JSON.parse(JSON.stringify(k));
+    renderApiKeyForm();
+    document.getElementById('newKeyBanner').style.display = 'none';
+  }
+
+  function cancelApiKey() {
+    editingApiKey = null;
+    document.getElementById('apiKeyForm').style.display = 'none';
+    document.getElementById('apikeyEmpty').style.display = 'block';
+    renderApiKeyList();
+  }
+
+  function renderApiKeyForm() {
+    document.getElementById('apikeyEmpty').style.display = 'none';
+    document.getElementById('apiKeyForm').style.display = 'block';
+    const k = editingApiKey;
+    document.getElementById('apiKeyFormTitle').textContent = k.key_id ? 'Edit API Key' : 'New API Key';
+    document.getElementById('apiKeyFormMeta').textContent = k.key_id ? k.key_prefix : '';
+    document.getElementById('keyName').value = k.name || '';
+    document.getElementById('keyDesc').value = k.description || '';
+    document.getElementById('keyTags').value = (k.tags || []).join(', ');
+    document.getElementById('keyRate').value = k.rate_limit_per_min || 0;
+
+    const sel = document.getElementById('keyPolicy');
+    sel.innerHTML = keyPoliciesCache.map(p =>
+      `<option value="${p.id}" ${p.id===k.policy_id?'selected':''}>${escHtml(p.name)}${p.disabled?' (disabled)':''}</option>`
+    ).join('') || '<option value="">-- no policies defined, create one first --</option>';
+
+    const conn = document.getElementById('keyConnChecks');
+    conn.innerHTML = keyConnectionsCache.length === 0
+      ? '<div style="color:var(--text-dim); font-size:11px">No LLM connections configured</div>'
+      : keyConnectionsCache.map(c => `
+        <label style="display:flex; gap:6px; align-items:center">
+          <input type="checkbox" value="${c.id}" ${(k.allowed_connections||[]).includes(c.id)?'checked':''}/>
+          <span>${escHtml(c.name)} <span style="color:var(--text-dim)">(${c.provider} / ${c.model||'n/a'})</span></span>
+        </label>`).join('');
+
+    document.getElementById('keyDeleteBtn').style.display = k.key_id ? 'inline-block' : 'none';
+    document.getElementById('keyRevokeBtn').style.display = (k.key_id && !k.revoked) ? 'inline-block' : 'none';
+    document.getElementById('keyRotateBtn').style.display = k.key_id ? 'inline-block' : 'none';
+    renderApiKeyList();
+  }
+
+  function _collectApiKeyForm() {
+    const allowed = Array.from(document.querySelectorAll('#keyConnChecks input:checked')).map(x => x.value);
+    return {
+      name: document.getElementById('keyName').value.trim(),
+      description: document.getElementById('keyDesc').value.trim(),
+      policy_id: document.getElementById('keyPolicy').value,
+      allowed_connections: allowed,
+      tags: document.getElementById('keyTags').value.split(',').map(s=>s.trim()).filter(Boolean),
+      rate_limit_per_min: parseInt(document.getElementById('keyRate').value || 0, 10),
+    };
+  }
+
+  async function saveApiKey() {
+    const body = _collectApiKeyForm();
+    if (!body.name) {
+      document.getElementById('keyMsg').innerHTML = `<div style="color:var(--red)">Name required</div>`;
+      return;
+    }
+    if (!body.policy_id) {
+      document.getElementById('keyMsg').innerHTML = `<div style="color:var(--red)">Policy is required (fail-closed). Create a policy first.</div>`;
+      return;
+    }
+    try {
+      const url = editingApiKey.key_id
+        ? `${BASE}/api/v1/api-keys/${editingApiKey.key_id}`
+        : `${BASE}/api/v1/api-keys`;
+      const method = editingApiKey.key_id ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        document.getElementById('keyMsg').innerHTML =
+          `<div style="color:var(--red)">${escHtml(err.detail || 'Save failed')}</div>`;
+        return;
+      }
+      const saved = await res.json();
+      if (saved.raw_key) {
+        document.getElementById('newKeyValue').textContent = saved.raw_key;
+        document.getElementById('newKeyBanner').style.display = 'block';
+      }
+      editingApiKey = saved;
+      document.getElementById('keyMsg').innerHTML = `<div style="color:var(--green)">Saved.</div>`;
+      await loadApiKeys();
+      renderApiKeyForm();
+    } catch (e) {
+      document.getElementById('keyMsg').innerHTML = `<div style="color:var(--red)">${escHtml(e.message)}</div>`;
+    }
+  }
+
+  async function revokeApiKey() {
+    if (!editingApiKey.key_id) return;
+    if (!confirm(`Revoke "${editingApiKey.name}"? This cannot be undone.`)) return;
+    const res = await fetch(`${BASE}/api/v1/api-keys/${editingApiKey.key_id}/revoke`, {method:'POST'});
+    if (res.ok) {
+      editingApiKey = await res.json();
+      await loadApiKeys();
+      renderApiKeyForm();
+    }
+  }
+
+  async function rotateApiKey() {
+    if (!editingApiKey.key_id) return;
+    if (!confirm(`Rotate "${editingApiKey.name}"? A new key will be issued and the old one revoked.`)) return;
+    const res = await fetch(`${BASE}/api/v1/api-keys/${editingApiKey.key_id}/rotate`, {method:'POST'});
+    if (res.ok) {
+      const fresh = await res.json();
+      document.getElementById('newKeyValue').textContent = fresh.raw_key;
+      document.getElementById('newKeyBanner').style.display = 'block';
+      await loadApiKeys();
+      editingApiKey = fresh;
+      renderApiKeyForm();
+    }
+  }
+
+  async function deleteApiKey() {
+    if (!editingApiKey.key_id) return;
+    if (!confirm(`Delete "${editingApiKey.name}" permanently?`)) return;
+    const res = await fetch(`${BASE}/api/v1/api-keys/${editingApiKey.key_id}`, {method:'DELETE'});
+    if (res.ok) { cancelApiKey(); await loadApiKeys(); }
+  }
+
+
+  // ═══════════════════════════════════════════════════════
+  //  AUDIT & EVALUATION TAB
+  // ═══════════════════════════════════════════════════════
+  let auditCurrentPage = 0;
+  const AUDIT_PAGE_SIZE = 50;
+  // ─── Runtime Settings ─────────────────────────────────────
+  let _runtimeSettings = [];  // cached from API
+
+  async function loadRuntimeSettings() {
+    const container = document.getElementById('runtimeSettingsContainer');
+    try {
+      const r = await fetch(`${BASE}/api/v1/settings/runtime`);
+      const d = await r.json();
+      _runtimeSettings = d.settings || [];
+      renderRuntimeSettings(_runtimeSettings);
+    } catch (e) {
+      container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--red)">Failed to load runtime settings.</div>';
+    }
+  }
+
+  function renderRuntimeSettings(settings) {
+    const container = document.getElementById('runtimeSettingsContainer');
+    // Group by category
+    const groups = {};
+    settings.forEach(s => {
+      const cat = s.category || 'general';
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(s);
+    });
+
+    const categoryLabels = {
+      performance: 'Performance',
+      classifier: 'Classifier',
+      pipeline: 'Pipeline',
+      general: 'General',
+    };
+    const categoryIcons = {
+      performance: '&#9889;',
+      classifier: '&#129302;',
+      pipeline: '&#128736;',
+      general: '&#9881;',
+    };
+
+    let html = '';
+    for (const [cat, items] of Object.entries(groups)) {
+      const label = categoryLabels[cat] || cat.charAt(0).toUpperCase() + cat.slice(1);
+      const icon = categoryIcons[cat] || '&#9881;';
+      html += `<div style="margin-bottom:24px">
+        <div style="font-size:14px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px">
+          <span>${icon}</span> ${label}
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px">`;
+
+      items.forEach(s => {
+        const sourceColor = s.source === 'database' ? 'var(--green)' : s.source === 'environment' ? 'var(--blue)' : 'var(--text-dim)';
+        const sourceLabel = s.source === 'database' ? 'DB' : s.source === 'environment' ? 'ENV' : 'Default';
+        const rangeHint = (s.min_value != null || s.max_value != null)
+          ? `<span style="color:var(--text-dim); font-size:10px; margin-left:6px">(${s.min_value != null ? s.min_value : ''}${s.min_value != null && s.max_value != null ? ' – ' : ''}${s.max_value != null ? s.max_value : ''})</span>`
+          : '';
+
+        let inputHtml = '';
+        if (s.value_type === 'bool') {
+          inputHtml = `<select class="form-select" id="rs_${s.key}" style="height:32px; font-size:12px">
+            <option value="true" ${s.value === 'true' ? 'selected' : ''}>true</option>
+            <option value="false" ${s.value !== 'true' ? 'selected' : ''}>false</option>
+          </select>`;
+        } else if (s.value_type === 'int' || s.value_type === 'float') {
+          const step = s.value_type === 'float' ? '0.1' : '1';
+          const minAttr = s.min_value != null ? `min="${s.min_value}"` : '';
+          const maxAttr = s.max_value != null ? `max="${s.max_value}"` : '';
+          inputHtml = `<input class="form-input" type="number" id="rs_${s.key}" value="${s.value}" step="${step}" ${minAttr} ${maxAttr} style="height:32px; font-size:12px">`;
+        } else {
+          inputHtml = `<input class="form-input" type="text" id="rs_${s.key}" value="${s.value}" style="height:32px; font-size:12px">`;
+        }
+
+        html += `<div style="background:var(--bg-dim); border:1px solid var(--border); border-radius:8px; padding:12px">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
+            <label style="font-size:12px; font-weight:600; color:var(--text)" for="rs_${s.key}">
+              ${s.key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}${rangeHint}
+            </label>
+            <span style="font-size:9px; font-weight:600; padding:2px 6px; border-radius:3px; background:${sourceColor}20; color:${sourceColor}">${sourceLabel}</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px">${s.description}</div>
+          ${inputHtml}
+          <div style="font-size:10px; color:var(--text-dim); margin-top:4px">
+            Default: <code style="background:var(--surface); padding:1px 4px; border-radius:3px">${s.default}</code>
+            &nbsp;&middot;&nbsp; Env: <code style="background:var(--surface); padding:1px 4px; border-radius:3px">${s.env_var}</code>
+          </div>
+        </div>`;
+      });
+
+      html += '</div></div>';
+    }
+    container.innerHTML = html;
+  }
+
+  async function saveRuntimeSettings() {
+    const msgEl = document.getElementById('runtimeMsg');
+    const payload = {};
+    let changed = 0;
+
+    _runtimeSettings.forEach(s => {
+      const el = document.getElementById(`rs_${s.key}`);
+      if (el) {
+        const newVal = el.value;
+        if (newVal !== s.value) {
+          payload[s.key] = newVal;
+          changed++;
+        }
+      }
+    });
+
+    if (changed === 0) {
+      msgEl.innerHTML = '<span style="color:var(--text-dim)">No changes to save.</span>';
+      setTimeout(() => msgEl.innerHTML = '', 3000);
+      return;
+    }
+
+    try {
+      const r = await fetch(`${BASE}/api/v1/settings/runtime`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ settings: payload }),
+      });
+      const d = await r.json();
+      const updatedCount = Object.keys(d.updated || {}).length;
+      const errorCount = Object.keys(d.errors || {}).length;
+
+      if (errorCount === 0) {
+        msgEl.innerHTML = `<span style="color:var(--green)">&#10003; ${updatedCount} setting${updatedCount > 1 ? 's' : ''} saved. Takes effect within 10 seconds.</span>`;
+      } else {
+        const errMsgs = Object.entries(d.errors).map(([k, v]) => `${k}: ${v}`).join(', ');
+        msgEl.innerHTML = `<span style="color:var(--orange)">${updatedCount} saved, ${errorCount} failed: ${errMsgs}</span>`;
+      }
+      // Reload to reflect new source tags
+      setTimeout(() => loadRuntimeSettings(), 1500);
+      setTimeout(() => msgEl.innerHTML = '', 6000);
+    } catch (e) {
+      msgEl.innerHTML = '<span style="color:var(--red)">Failed to save settings.</span>';
+    }
+  }
+
+  let auditTotalCount = 0;
+  let auditDebounceTimer = null;
+  let auditLoaded = false;
+
+  function switchAuditView(name) {
+    document.querySelectorAll('.audit-sub-nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.audit-view').forEach(v => v.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById(`audit-view-${name}`).classList.add('active');
+    if (name === 'entities') loadAuditLog();
+  }
+
+  async function loadAuditOverview() {
+    try {
+      const resp = await fetch(`${BASE}/api/v1/audit/summary`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const d = await resp.json();
+
+      document.getElementById('kpiTotal').textContent = auditFmt(d.total_entities || 0);
+      document.getElementById('kpiMasked').textContent = auditFmt(d.entities_masked || 0);
+      document.getElementById('kpiRoundTrip').textContent = auditFmt(d.round_trip_ok || 0);
+      document.getElementById('kpiFailed').textContent = auditFmt(d.round_trip_failed || 0);
+      document.getElementById('kpiConfidence').textContent = d.avg_confidence ? (d.avg_confidence * 100).toFixed(1) + '%' : '—';
+      document.getElementById('kpiRequests').textContent = auditFmt(d.total_requests || 0);
+
+      renderEntityBreakdown(d.by_entity_type || []);
+      renderTrendChart(d.hourly_trend || []);
+      renderPolicyBreakdown(d.by_policy || []);
+      renderClassifierBreakdown(d.by_classifier || []);
+      auditLoaded = true;
+    } catch (e) {
+      console.warn('Audit overview load failed:', e);
+    }
+  }
+
+  function renderEntityBreakdown(types) {
+    const el = document.getElementById('entityBreakdown');
+    if (!types.length) {
+      el.innerHTML = '<div class="audit-empty"><h3>No data yet</h3><p>Entity audit data will appear here after requests flow through the gateway.</p></div>';
+      return;
+    }
+    const max = Math.max(...types.map(t => t.count));
+    const colors = {
+      PERSON: 'var(--accent)', EMAIL: '#7c3aed', PHONE: '#4338ca',
+      SSN: '#b91c1c', ADDRESS: '#158a4a', DATE_OF_BIRTH: '#b45309',
+      CREDIT_CARD: '#b91c1c', PAN_CARD: '#7c3aed', INSURANCE_ID: '#0e7490',
+    };
+    el.innerHTML = types.map(t => {
+      const pct = max > 0 ? (t.count / max * 100) : 0;
+      const color = colors[t.entity_type] || 'var(--text-dim)';
+      const successRate = t.count > 0 ? ((t.success || 0) / t.count * 100).toFixed(0) : '—';
+      return `
+        <div class="breakdown-card">
+          <h4><span class="tag ${auditTagClass(t.entity_type)}">${t.entity_type}</span></h4>
+          <div style="font-size:22px; font-weight:700;">${auditFmt(t.count)}</div>
+          <div class="breakdown-bar"><div class="breakdown-bar-fill" style="width:${pct}%; background:${color}"></div></div>
+          <div class="breakdown-stats">
+            <span>Confidence: ${t.avg_confidence ? (t.avg_confidence * 100).toFixed(0) + '%' : '—'}</span>
+            <span>Success: ${successRate}%</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderTrendChart(trend) {
+    const el = document.getElementById('trendChart');
+    if (!trend.length) {
+      el.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:13px;">No data in last 24 hours</div>';
+      return;
+    }
+    const maxE = Math.max(...trend.map(t => t.entities || 0), 1);
+    el.innerHTML = trend.map(t => {
+      const hE = ((t.entities || 0) / maxE * 90) + 10;
+      const hour = new Date(t.hour).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      return `
+        <div style="display:flex; flex-direction:column; align-items:center; flex:1; gap:2px;">
+          <div class="chart-bar" style="height:${hE}%; background:var(--accent); width:100%; position:relative;">
+            <span class="tooltip">${hour}: ${t.entities} entities, ${t.success} success</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderPolicyBreakdown(policies) {
+    const el = document.getElementById('policyBreakdown');
+    if (!policies.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">No policy data</div>'; return; }
+    el.innerHTML = '<table class="audit-data-table" style="font-size:12px;"><tr><th>Policy</th><th>Count</th><th>Success</th></tr>' +
+      policies.map(p => `<tr><td style="font-weight:600">${p.policy_name}</td><td>${auditFmt(p.count)}</td><td style="color:#158a4a">${auditFmt(p.success)}</td></tr>`).join('') + '</table>';
+  }
+
+  function renderClassifierBreakdown(classifiers) {
+    const el = document.getElementById('classifierBreakdown');
+    if (!classifiers.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">No classifier data</div>'; return; }
+    el.innerHTML = '<table class="audit-data-table" style="font-size:12px;"><tr><th>Method</th><th>Count</th><th>PII</th><th>Not PII</th></tr>' +
+      classifiers.map(c => `<tr><td style="font-weight:600">${c.method}</td><td>${auditFmt(c.count)}</td><td style="color:#158a4a">${auditFmt(c.classified_pii)}</td><td style="color:var(--text-dim)">${auditFmt(c.classified_not_pii)}</td></tr>`).join('') + '</table>';
+  }
+
+  async function loadAuditLog() {
+    const entityType = document.getElementById('filterEntityType').value;
+    const roundTrip = document.getElementById('filterRoundTrip').value;
+    const sessionId = document.getElementById('filterSession').value.trim();
+    const params = new URLSearchParams({ limit: AUDIT_PAGE_SIZE, offset: auditCurrentPage * AUDIT_PAGE_SIZE });
+    if (entityType) params.set('entity_type', entityType);
+    if (roundTrip) params.set('round_trip', roundTrip);
+    if (sessionId) params.set('session_id', sessionId);
+
+    try {
+      const resp = await fetch(`${BASE}/api/v1/audit/log?${params}`);
+      const d = await resp.json();
+      auditTotalCount = d.total || 0;
+      renderAuditTable(d.events || []);
+      updateAuditPagination();
+    } catch (e) {
+      console.warn('Audit log load failed:', e);
+    }
+  }
+
+  function renderAuditTable(events) {
+    const body = document.getElementById('auditBody');
+    if (!events.length) {
+      body.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:40px; color:var(--text-dim);">No audit events found. Entity data appears here as requests flow through the gateway.</td></tr>';
+      document.getElementById('tableCount').textContent = '';
+      return;
+    }
+    document.getElementById('tableCount').textContent = `${auditFmt(auditTotalCount)} total records`;
+
+    body.innerHTML = events.map(e => {
+      const ts = new Date(e.timestamp).toLocaleString();
+      const rtStatus = e.round_trip_success === true ? 'success'
+                     : e.round_trip_success === false ? 'failed'
+                     : e.policy_action === 'PASSTHROUGH' ? 'passthrough' : 'pending';
+      const rtLabel = rtStatus === 'success' ? '&#x2714; OK'
+                    : rtStatus === 'failed' ? '&#x2718; Failed'
+                    : rtStatus === 'passthrough' ? '&#x2500; Skip' : '&#x23F3; Pending';
+      const conf = (e.confidence * 100).toFixed(0);
+      const confColor = conf >= 90 ? '#158a4a' : conf >= 70 ? '#b45309' : '#b91c1c';
+      return `<tr>
+        <td style="white-space:nowrap; font-size:11px; color:var(--text-dim)">${ts}</td>
+        <td><span class="tag ${auditTagClass(e.entity_type)}">${e.entity_type}</span></td>
+        <td><span class="pii-original">${auditEscHtml(auditTruncate(e.original_value, 30))}</span></td>
+        <td><span class="mask-token">${auditEscHtml(e.mask_token)}</span></td>
+        <td>
+          <span class="confidence-bar"><span class="confidence-fill" style="width:${conf}%; background:${confColor}"></span></span>
+          <span style="font-size:11px; margin-left:4px;">${conf}%</span>
+        </td>
+        <td style="font-size:11px;">${e.classifier_method || '—'}</td>
+        <td><span class="status-badge status-${e.policy_action === 'MASK' ? 'success' : 'passthrough'}">${e.policy_action}</span></td>
+        <td><span class="status-badge status-${rtStatus}">${rtLabel}</span></td>
+        <td style="font-size:11px; color:var(--text-dim)">${auditTruncate(e.model || '', 20)}</td>
+        <td style="font-family:'Cascadia Code',monospace; font-size:10px; color:var(--text-muted)">${auditTruncate(e.session_id || '', 12)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function updateAuditPagination() {
+    const start = auditCurrentPage * AUDIT_PAGE_SIZE + 1;
+    const end = Math.min(start + AUDIT_PAGE_SIZE - 1, auditTotalCount);
+    document.getElementById('auditPageInfo').textContent = auditTotalCount > 0 ? `Showing ${start}–${end} of ${auditFmt(auditTotalCount)}` : '—';
+    document.getElementById('btnAuditPrev').disabled = auditCurrentPage === 0;
+    document.getElementById('btnAuditNext').disabled = end >= auditTotalCount;
+  }
+
+  function auditPrevPage() { if (auditCurrentPage > 0) { auditCurrentPage--; loadAuditLog(); } }
+  function auditNextPage() { auditCurrentPage++; loadAuditLog(); }
+  function debounceAuditLoad() { clearTimeout(auditDebounceTimer); auditDebounceTimer = setTimeout(() => { auditCurrentPage = 0; loadAuditLog(); }, 400); }
+
+  function exportAuditCSV() {
+    const rows = document.querySelectorAll('#auditTable tr');
+    let csv = '';
+    rows.forEach(r => {
+      const cols = r.querySelectorAll('th, td');
+      csv += Array.from(cols).map(c => `"${c.textContent.trim().replace(/"/g, '""')}"`).join(',') + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `entity_audit_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  function auditFmt(n) { return n !== undefined && n !== null ? n.toLocaleString() : '—'; }
+  function auditTruncate(s, n) { return s && s.length > n ? s.substring(0, n) + '…' : (s || ''); }
+  function auditEscHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function auditTagClass(type) {
+    const map = {
+      PERSON: 'tag-person', EMAIL: 'tag-email', PHONE: 'tag-phone', SSN: 'tag-ssn',
+      ADDRESS: 'tag-address', DATE_OF_BIRTH: 'tag-dob', CREDIT_CARD: 'tag-cc',
+      PAN_CARD: 'tag-pan', AADHAAR: 'tag-aadhaar', INSURANCE_ID: 'tag-insurance',
+    };
+    return map[type] || 'tag-default';
+  }
+
+  // ── Init ──
+  fetchAll();
+  startAutoRefresh();
+
+  // Handle URL hash for direct tab linking (e.g. /dashboard/ui#audit)
+  const hashTab = window.location.hash.replace('#', '');
+  if (hashTab && document.getElementById(`tab-${hashTab}`)) {
+    switchTab(hashTab);
+  }
+</script>
+</body>
+</html>

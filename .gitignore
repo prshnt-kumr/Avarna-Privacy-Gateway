@@ -1,0 +1,43 @@
+# Environment
+.env
+*.env.local
+
+# Persistence (user data)
+persist/
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+*.log
+docker-compose.override.yml
+
+# Backups
+backups/
+
+# Internal tools (not for public repo)
+generate_license_key.py

@@ -1,0 +1,130 @@
+  # ╔══════════════════════════════════════════════════════════╗
+  # ║          Avarna Privacy Gateway — Docker Compose         ║
+  # ║                                                          ║
+  # ║  Quick start:  ./use-avarna install                      ║
+  # ║  All data:     ./persist/ (safe across rebuilds)         ║
+  # ╚══════════════════════════════════════════════════════════╝
+
+services:
+  # ─── PostgreSQL + Apache AGE (Graph DB) ────────────────────
+  postgres:
+    image: apache/age:release_PG16_1.6.0
+    container_name: avarna-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-privacy_gateway}
+      POSTGRES_USER: ${POSTGRES_USER:-avarna}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-5440}:5432"
+    volumes:
+      - ./persist/pg_data:/var/lib/postgresql/data
+      - ./metadata_service/init.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./metadata_service/init_graph.sql:/docker-entrypoint-initdb.d/02-graph.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-avarna} -d ${POSTGRES_DB:-privacy_gateway}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ─── Metadata Service — REST API over PostgreSQL ──────────
+  metadata-service:
+    build: ./metadata_service
+    container_name: avarna-metadata
+    ports:
+      - "${METADATA_PORT:-8110}:8100"
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:-privacy_gateway}
+      - POSTGRES_USER=${POSTGRES_USER:-avarna}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - METADATA_PORT=8100
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ─── Privacy Gateway — Main Application ───────────────────
+  privacy-gateway:
+    build: .
+    container_name: avarna-gateway
+    ports:
+      - "${GATEWAY_PORT:-8090}:7860"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - GATEWAY_DATA_DIR=/app/data
+      - METADATA_SERVICE_URL=http://metadata-service:8100
+      - EMBEDDING_MODEL=BAAI/bge-large-en-v1.5
+      - CLASSIFIER_LLM_URL=http://ollama:11434
+      - CLASSIFIER_LLM_MODEL=${CLASSIFIER_LLM_MODEL:-qwen2.5:7b}
+      - CLASSIFIER_LLM_TIMEOUT=${CLASSIFIER_LLM_TIMEOUT:-8.0}
+      - CLASSIFIER_LLM_KEEP_ALIVE=${CLASSIFIER_LLM_KEEP_ALIVE:-30m}
+      - CLASSIFIER_MAX_BATCH=${CLASSIFIER_MAX_BATCH:-1}
+      - CLASSIFIER_CONTEXT_WINDOW=${CLASSIFIER_CONTEXT_WINDOW:-40}
+      - GATEWAY_ENCRYPTION_KEY=${GATEWAY_ENCRYPTION_KEY:?Set GATEWAY_ENCRYPTION_KEY in .env}
+      - GATEWAY_DATABASE_URL=postgresql://${POSTGRES_USER:-avarna}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-privacy_gateway}
+      - LICENSE_SIGNING_SECRET=${LICENSE_SIGNING_SECRET:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./persist/gateway_data:/app/data
+    depends_on:
+      metadata-service:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7860/api/v1/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # ─── Ollama — Local Classifier LLM ─────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: avarna-ollama
+    ports:
+      - "${OLLAMA_PORT:-11435}:11434"
+    volumes:
+      - avarna_ollama:/root/.ollama
+    # GPU acceleration (optional) — remove this block if no NVIDIA GPU
+    # The light model (qwen2.5:1.5b) runs well on CPU alone.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ─── Model bootstrap — pulls classifier model on first run ──
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: avarna-ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        echo "Pulling ${CLASSIFIER_LLM_MODEL:-qwen2.5:7b}..."
+        OLLAMA_HOST=ollama:11434 ollama pull ${CLASSIFIER_LLM_MODEL:-qwen2.5:7b}
+        echo "Model ready."
+    restart: "no"
+
+volumes:
+  avarna_ollama:

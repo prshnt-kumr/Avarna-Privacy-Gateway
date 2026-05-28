@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avarna.ai — Entity Audit & Evaluation</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --surface: #ffffff;
+    --surface2: #eef2f9;
+    --border: #d9e0ec;
+    --text: #0f1e3d;
+    --text-dim: #5b6b85;
+    --text-muted: #8896ad;
+    --accent: #1d4ed8;
+    --accent-light: #dbeafe;
+    --accent-glow: rgba(29,78,216,0.10);
+    --gold: #c48a1a;
+    --gold-glow: rgba(196,138,26,0.12);
+    --green: #158a4a;
+    --green-bg: #ecfdf5;
+    --red: #b91c1c;
+    --red-bg: #fef2f2;
+    --orange: #b45309;
+    --orange-bg: #fffbeb;
+    --cyan: #0e7490;
+    --purple: #7c3aed;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --shadow-sm: 0 1px 2px rgba(15,30,61,0.06);
+    --shadow-md: 0 2px 8px rgba(15,30,61,0.08);
+    --shadow-lg: 0 4px 16px rgba(15,30,61,0.12);
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.5; min-height: 100vh; }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--gold);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: var(--shadow-sm);
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo svg { width: 100%; height: 100%; }
+  .brand-text {
+    display: flex; flex-direction: column; line-height: 1.15;
+  }
+  .brand-name {
+    font-size: 17px; font-weight: 600; color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .brand-name .ai { color: #087a6e; }
+  .brand-sub {
+    font-size: 9px; font-weight: 600; letter-spacing: 2.5px;
+    color: var(--text-dim); text-transform: uppercase;
+  }
+  .brand-sep {
+    width: 1px; height: 28px; background: var(--border); margin: 0 8px;
+  }
+  .page-title {
+    font-size: 16px; font-weight: 600; color: var(--accent);
+  }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
+  }
+  .badge-live { background: rgba(21,138,74,0.1); color: var(--green); }
+  .badge-dot { width: 6px; height: 6px; background: currentColor; border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .btn {
+    padding: 7px 16px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--surface2); border-color: #c0c8d8; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1e3a8a; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+  .btn-gold:hover { background: #a67616; }
+
+  /* ── Main Layout ── */
+  .container { max-width: 1440px; margin: 0 auto; padding: 24px 32px; }
+
+  /* ── Sub-navigation ── */
+  .sub-nav {
+    display: flex; gap: 4px; background: var(--surface); border-radius: var(--radius);
+    padding: 4px; border: 1px solid var(--border); margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .sub-nav button {
+    padding: 8px 20px; border: none; background: transparent; cursor: pointer;
+    font-size: 13px; font-weight: 500; color: var(--text-dim); border-radius: 7px;
+    transition: all 0.15s;
+  }
+  .sub-nav button:hover { background: var(--surface2); color: var(--text); }
+  .sub-nav button.active { background: var(--accent); color: #fff; box-shadow: var(--shadow-sm); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── KPI Cards ── */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 20px;
+    box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .kpi-card.blue::before { background: var(--accent); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.gold::before { background: var(--gold); }
+  .kpi-card.purple::before { background: var(--purple); }
+  .kpi-card.cyan::before { background: var(--cyan); }
+
+  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; }
+  .kpi-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  /* ── Section Panels ── */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); margin-bottom: 20px;
+    box-shadow: var(--shadow-sm); overflow: hidden;
+  }
+  .panel-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2);
+  }
+  .panel-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .panel-body { padding: 20px; }
+
+  /* ── Breakdown Cards ── */
+  .breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .breakdown-card {
+    background: var(--surface2); border-radius: var(--radius); padding: 16px;
+    border: 1px solid transparent; transition: all 0.2s;
+  }
+  .breakdown-card:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
+  .breakdown-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .breakdown-bar {
+    height: 6px; border-radius: 3px; background: var(--border); margin: 8px 0;
+    overflow: hidden;
+  }
+  .breakdown-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .breakdown-stats { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); }
+
+  /* ── Data Table ── */
+  .table-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; gap: 10px;
+  }
+  .filter-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .filter-select {
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); font-size: 12px; color: var(--text); cursor: pointer;
+  }
+  .filter-input {
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); font-size: 12px; color: var(--text); width: 180px;
+  }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th {
+    background: var(--surface2); padding: 10px 14px; text-align: left;
+    font-weight: 600; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--text-dim); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; cursor: pointer; user-select: none;
+    white-space: nowrap;
+  }
+  .data-table th:hover { color: var(--accent); }
+  .data-table td {
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .data-table tr:hover { background: var(--accent-glow); }
+
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .tag-person { background: #dbeafe; color: #1d4ed8; }
+  .tag-email { background: #fce7f3; color: #be185d; }
+  .tag-phone { background: #e0e7ff; color: #4338ca; }
+  .tag-ssn { background: #fef2f2; color: #b91c1c; }
+  .tag-address { background: #f0fdf4; color: #158a4a; }
+  .tag-dob { background: #fffbeb; color: #b45309; }
+  .tag-cc { background: #fef2f2; color: #b91c1c; }
+  .tag-pan { background: #faf5ff; color: #7c3aed; }
+  .tag-aadhaar { background: #fff7ed; color: #c2410c; }
+  .tag-insurance { background: #ecfeff; color: #0e7490; }
+  .tag-default { background: var(--surface2); color: var(--text-dim); }
+
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;
+  }
+  .status-success { background: var(--green-bg); color: var(--green); }
+  .status-failed { background: var(--red-bg); color: var(--red); }
+  .status-pending { background: var(--orange-bg); color: var(--orange); }
+  .status-passthrough { background: var(--surface2); color: var(--text-dim); }
+
+  .mask-token { font-family: var(--mono); font-size: 11px; color: var(--accent); background: var(--accent-light); padding: 1px 5px; border-radius: 3px; }
+  .confidence-bar {
+    display: inline-block; width: 50px; height: 5px; border-radius: 3px;
+    background: var(--border); position: relative; vertical-align: middle;
+  }
+  .confidence-fill { position: absolute; top: 0; left: 0; height: 100%; border-radius: 3px; }
+
+  .pii-original { font-family: var(--mono); font-size: 11px; color: var(--red); background: #fef2f2; padding: 1px 5px; border-radius: 3px; }
+
+  /* ── Pagination ── */
+  .pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; border-top: 1px solid var(--border);
+  }
+  .pagination-info { font-size: 12px; color: var(--text-dim); }
+  .pagination-btns { display: flex; gap: 4px; }
+
+  /* ── Eval Run Cards ── */
+  .eval-run-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: all 0.15s; cursor: pointer;
+  }
+  .eval-run-card:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
+  .eval-run-info { display: flex; flex-direction: column; gap: 4px; }
+  .eval-run-id { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+  .eval-run-time { font-size: 11px; color: var(--text-dim); }
+  .eval-run-stats { display: flex; gap: 20px; align-items: center; }
+  .eval-stat { text-align: center; }
+  .eval-stat-value { font-size: 20px; font-weight: 700; }
+  .eval-stat-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; }
+
+  /* ── Chart Area ── */
+  .chart-container { position: relative; height: 200px; margin: 16px 0; }
+  .chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 100%; padding: 0 4px; }
+  .chart-bar {
+    flex: 1; border-radius: 3px 3px 0 0; min-width: 12px;
+    transition: height 0.5s ease; position: relative;
+  }
+  .chart-bar:hover { opacity: 0.85; }
+  .chart-bar .tooltip {
+    display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: #fff; padding: 4px 8px; border-radius: 4px;
+    font-size: 10px; white-space: nowrap; margin-bottom: 4px;
+  }
+  .chart-bar:hover .tooltip { display: block; }
+  .chart-legend { display: flex; gap: 16px; margin-top: 12px; font-size: 11px; color: var(--text-dim); }
+  .chart-legend span { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ── Empty State ── */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--text-dim);
+  }
+  .empty-state svg { margin-bottom: 16px; opacity: 0.4; }
+  .empty-state h3 { font-size: 16px; margin-bottom: 8px; color: var(--text); }
+  .empty-state p { font-size: 13px; max-width: 400px; margin: 0 auto; }
+
+  /* ── Loading ── */
+  .spinner {
+    display: inline-block; width: 16px; height: 16px;
+    border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Scrollable Table Wrapper ── */
+  .table-scroll { overflow-x: auto; max-height: 600px; overflow-y: auto; }
+
+  /* ── Back to Dashboard link ── */
+  .back-link {
+    color: var(--accent); text-decoration: none; font-size: 13px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .back-link:hover { text-decoration: underline; }
+
+  @media (max-width: 768px) {
+    .container { padding: 16px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .breakdown-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="pcA"><path d="M0,0 H100 V44 H49 V56 H100 V100 H0 Z"/></clipPath></defs><g clip-path="url(#pcA)"><circle cx="50" cy="50" r="40" fill="none" stroke="#334155" stroke-width="3" opacity="0.7"/><circle cx="50" cy="50" r="31" fill="none" stroke="#1e293b" stroke-width="3" opacity="0.8"/><circle cx="50" cy="50" r="22" fill="none" stroke="#0f172a" stroke-width="3" opacity="0.9"/></g><polygon points="85,43 94,50 85,57" fill="#087a6e"/><circle cx="50" cy="50" r="5.5" fill="#087a6e"/></svg></div>
+    <div class="brand-text"><span class="brand-name">avarna<span class="ai">.ai</span></span><span class="brand-sub">Privacy Gateway</span></div>
+    <div class="brand-sep"></div>
+    <span class="page-title">Entity Audit</span>
+  </div>
+  <div class="header-right">
+    <a href="/dashboard/ui" class="back-link">&#x2190; Dashboard</a>
+    <span class="badge badge-live"><span class="badge-dot"></span> Live</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ── Sub Navigation ── -->
+  <div class="sub-nav">
+    <button class="active" onclick="switchView('overview')">Overview</button>
+    <button onclick="switchView('entities')">Entity Audit Log</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!--  VIEW: OVERVIEW                                        -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="view active" id="view-overview">
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card blue">
+        <div class="kpi-label">Total Entities</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+        <div class="kpi-sub">Across all requests</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Masked</div>
+        <div class="kpi-value" id="kpiMasked">—</div>
+        <div class="kpi-sub">Successfully masked</div>
+      </div>
+      <div class="kpi-card gold">
+        <div class="kpi-label">Round-Trip OK</div>
+        <div class="kpi-value" id="kpiRoundTrip">—</div>
+        <div class="kpi-sub">Mask → LLM → Unmask</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">Failed</div>
+        <div class="kpi-value" id="kpiFailed">—</div>
+        <div class="kpi-sub">Round-trip failures</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">Avg Confidence</div>
+        <div class="kpi-value" id="kpiConfidence">—</div>
+        <div class="kpi-sub">Detection score</div>
+      </div>
+      <div class="kpi-card cyan">
+        <div class="kpi-label">Total Requests</div>
+        <div class="kpi-value" id="kpiRequests">—</div>
+        <div class="kpi-sub">Unique requests</div>
+      </div>
+    </div>
+
+    <!-- Entity Type Breakdown -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">&#x1F4CA; Entity Type Breakdown</div>
+      </div>
+      <div class="panel-body">
+        <div class="breakdown-grid" id="entityBreakdown"></div>
+      </div>
+    </div>
+
+    <!-- Hourly Trend Chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">&#x1F4C8; 24-Hour Entity Trend</div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-container">
+          <div class="chart-bars" id="trendChart"></div>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:var(--accent)"></span> Entities Detected</span>
+          <span><span class="legend-dot" style="background:var(--green)"></span> Round-Trip Success</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Policy & Classifier Breakdown -->
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">&#x1F4DC; By Policy</div>
+        </div>
+        <div class="panel-body" id="policyBreakdown"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">&#x1F916; By Classifier Method</div>
+        </div>
+        <div class="panel-body" id="classifierBreakdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!--  VIEW: ENTITY AUDIT LOG                                -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="view" id="view-entities">
+    <div class="panel">
+      <div class="table-controls">
+        <div class="filter-group">
+          <select class="filter-select" id="filterEntityType" onchange="loadAuditLog()">
+            <option value="">All Entity Types</option>
+            <option value="PERSON">PERSON</option>
+            <option value="EMAIL">EMAIL</option>
+            <option value="PHONE">PHONE</option>
+            <option value="SSN">SSN</option>
+            <option value="DATE_OF_BIRTH">DATE_OF_BIRTH</option>
+            <option value="ADDRESS">ADDRESS</option>
+            <option value="CREDIT_CARD">CREDIT_CARD</option>
+            <option value="PAN_CARD">PAN_CARD</option>
+            <option value="INSURANCE_ID">INSURANCE_ID</option>
+          </select>
+          <select class="filter-select" id="filterRoundTrip" onchange="loadAuditLog()">
+            <option value="">All Statuses</option>
+            <option value="success">Round-Trip OK</option>
+            <option value="failed">Round-Trip Failed</option>
+            <option value="pending">Pending</option>
+          </select>
+          <input type="text" class="filter-input" id="filterSession" placeholder="Session ID..." oninput="debounceLoad()">
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span id="tableCount" style="font-size:12px; color:var(--text-dim)"></span>
+          <button class="btn btn-sm" onclick="exportAuditCSV()">&#x1F4E5; Export CSV</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table" id="auditTable">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Entity Type</th>
+              <th>Original Value</th>
+              <th>Mask Token</th>
+              <th>Confidence</th>
+              <th>Classifier</th>
+              <th>Policy Action</th>
+              <th>Round-Trip</th>
+              <th>Model</th>
+              <th>Session</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div class="pagination-info" id="pageInfo">—</div>
+        <div class="pagination-btns">
+          <button class="btn btn-sm" onclick="prevPage()" id="btnPrev" disabled>&#x2190; Prev</button>
+          <button class="btn btn-sm" onclick="nextPage()" id="btnNext">Next &#x2192;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+const API = '/api/v1';
+let currentPage = 0;
+const PAGE_SIZE = 50;
+let totalAuditCount = 0;
+let debounceTimer = null;
+
+// ═══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function switchView(name) {
+  document.querySelectorAll('.sub-nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById(`view-${name}`).classList.add('active');
+  if (name === 'entities') loadAuditLog();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  OVERVIEW
+// ═══════════════════════════════════════════════════════════
+async function loadOverview() {
+  try {
+    const resp = await fetch(`${API}/audit/summary`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const d = await resp.json();
+
+    document.getElementById('kpiTotal').textContent = fmt(d.total_entities || 0);
+    document.getElementById('kpiMasked').textContent = fmt(d.entities_masked || 0);
+    document.getElementById('kpiRoundTrip').textContent = fmt(d.round_trip_ok || 0);
+    document.getElementById('kpiFailed').textContent = fmt(d.round_trip_failed || 0);
+    document.getElementById('kpiConfidence').textContent = d.avg_confidence ? (d.avg_confidence * 100).toFixed(1) + '%' : '—';
+    document.getElementById('kpiRequests').textContent = fmt(d.total_requests || 0);
+
+    renderEntityBreakdown(d.by_entity_type || []);
+    renderTrendChart(d.hourly_trend || []);
+    renderPolicyBreakdown(d.by_policy || []);
+    renderClassifierBreakdown(d.by_classifier || []);
+  } catch (e) {
+    console.warn('Overview load failed:', e);
+  }
+}
+
+function renderEntityBreakdown(types) {
+  const el = document.getElementById('entityBreakdown');
+  if (!types.length) {
+    el.innerHTML = '<div class="empty-state"><h3>No data yet</h3><p>Entity audit data will appear here after requests flow through the gateway.</p></div>';
+    return;
+  }
+  const max = Math.max(...types.map(t => t.count));
+  const colors = {
+    PERSON: 'var(--accent)', EMAIL: 'var(--purple)', PHONE: '#4338ca',
+    SSN: 'var(--red)', ADDRESS: 'var(--green)', DATE_OF_BIRTH: 'var(--orange)',
+    CREDIT_CARD: 'var(--red)', PAN_CARD: 'var(--purple)', INSURANCE_ID: 'var(--cyan)',
+  };
+  el.innerHTML = types.map(t => {
+    const pct = max > 0 ? (t.count / max * 100) : 0;
+    const color = colors[t.entity_type] || 'var(--text-dim)';
+    const successRate = t.count > 0 ? ((t.success || 0) / t.count * 100).toFixed(0) : '—';
+    return `
+      <div class="breakdown-card">
+        <h4><span class="tag ${tagClass(t.entity_type)}">${t.entity_type}</span></h4>
+        <div style="font-size:22px; font-weight:700;">${fmt(t.count)}</div>
+        <div class="breakdown-bar"><div class="breakdown-bar-fill" style="width:${pct}%; background:${color}"></div></div>
+        <div class="breakdown-stats">
+          <span>Confidence: ${t.avg_confidence ? (t.avg_confidence * 100).toFixed(0) + '%' : '—'}</span>
+          <span>Success: ${successRate}%</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderTrendChart(trend) {
+  const el = document.getElementById('trendChart');
+  if (!trend.length) {
+    el.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:13px;">No data in last 24 hours</div>';
+    return;
+  }
+  const maxE = Math.max(...trend.map(t => t.entities || 0), 1);
+  el.innerHTML = trend.map(t => {
+    const hE = ((t.entities || 0) / maxE * 90) + 10;
+    const hS = ((t.success || 0) / maxE * 90) + 10;
+    const hour = new Date(t.hour).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    return `
+      <div style="display:flex; flex-direction:column; align-items:center; flex:1; gap:2px;">
+        <div class="chart-bar" style="height:${hE}%; background:var(--accent); width:100%; position:relative;">
+          <span class="tooltip">${hour}: ${t.entities} entities, ${t.success} success</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderPolicyBreakdown(policies) {
+  const el = document.getElementById('policyBreakdown');
+  if (!policies.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">No policy data</div>'; return; }
+  el.innerHTML = '<table class="data-table" style="font-size:12px;"><tr><th>Policy</th><th>Count</th><th>Success</th></tr>' +
+    policies.map(p => `<tr><td style="font-weight:600">${p.policy_name}</td><td>${fmt(p.count)}</td><td style="color:var(--green)">${fmt(p.success)}</td></tr>`).join('') + '</table>';
+}
+
+function renderClassifierBreakdown(classifiers) {
+  const el = document.getElementById('classifierBreakdown');
+  if (!classifiers.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">No classifier data</div>'; return; }
+  el.innerHTML = '<table class="data-table" style="font-size:12px;"><tr><th>Method</th><th>Count</th><th>PII</th><th>Not PII</th></tr>' +
+    classifiers.map(c => `<tr><td style="font-weight:600">${c.method}</td><td>${fmt(c.count)}</td><td style="color:var(--green)">${fmt(c.classified_pii)}</td><td style="color:var(--text-dim)">${fmt(c.classified_not_pii)}</td></tr>`).join('') + '</table>';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ENTITY AUDIT LOG
+// ═══════════════════════════════════════════════════════════
+async function loadAuditLog() {
+  const entityType = document.getElementById('filterEntityType').value;
+  const roundTrip = document.getElementById('filterRoundTrip').value;
+  const sessionId = document.getElementById('filterSession').value.trim();
+  const params = new URLSearchParams({ limit: PAGE_SIZE, offset: currentPage * PAGE_SIZE });
+  if (entityType) params.set('entity_type', entityType);
+  if (roundTrip) params.set('round_trip', roundTrip);
+  if (sessionId) params.set('session_id', sessionId);
+
+  try {
+    const resp = await fetch(`${API}/audit/log?${params}`);
+    const d = await resp.json();
+    totalAuditCount = d.total || 0;
+    renderAuditTable(d.events || []);
+    updatePagination();
+  } catch (e) {
+    console.warn('Audit log load failed:', e);
+  }
+}
+
+function renderAuditTable(events) {
+  const body = document.getElementById('auditBody');
+  if (!events.length) {
+    body.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:40px; color:var(--text-dim);">No audit events found. Entity data appears here as requests flow through the gateway.</td></tr>';
+    document.getElementById('tableCount').textContent = '';
+    return;
+  }
+  document.getElementById('tableCount').textContent = `${fmt(totalAuditCount)} total records`;
+
+  body.innerHTML = events.map(e => {
+    const ts = new Date(e.timestamp).toLocaleString();
+    const rtStatus = e.round_trip_success === true ? 'success'
+                   : e.round_trip_success === false ? 'failed'
+                   : e.policy_action === 'PASSTHROUGH' ? 'passthrough' : 'pending';
+    const rtLabel = rtStatus === 'success' ? '&#x2714; OK'
+                  : rtStatus === 'failed' ? '&#x2718; Failed'
+                  : rtStatus === 'passthrough' ? '&#x2500; Skip' : '&#x23F3; Pending';
+    const conf = (e.confidence * 100).toFixed(0);
+    const confColor = conf >= 90 ? 'var(--green)' : conf >= 70 ? 'var(--orange)' : 'var(--red)';
+    return `<tr>
+      <td style="white-space:nowrap; font-size:11px; color:var(--text-dim)">${ts}</td>
+      <td><span class="tag ${tagClass(e.entity_type)}">${e.entity_type}</span></td>
+      <td><span class="pii-original">${escHtml(truncate(e.original_value, 30))}</span></td>
+      <td><span class="mask-token">${escHtml(e.mask_token)}</span></td>
+      <td>
+        <span class="confidence-bar"><span class="confidence-fill" style="width:${conf}%; background:${confColor}"></span></span>
+        <span style="font-size:11px; margin-left:4px;">${conf}%</span>
+      </td>
+      <td style="font-size:11px;">${e.classifier_method || '—'}</td>
+      <td><span class="status-badge status-${e.policy_action === 'MASK' ? 'success' : 'passthrough'}">${e.policy_action}</span></td>
+      <td><span class="status-badge status-${rtStatus}">${rtLabel}</span></td>
+      <td style="font-size:11px; color:var(--text-dim)">${truncate(e.model || '', 20)}</td>
+      <td style="font-family:var(--mono); font-size:10px; color:var(--text-muted)">${truncate(e.session_id || '', 12)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function updatePagination() {
+  const start = currentPage * PAGE_SIZE + 1;
+  const end = Math.min(start + PAGE_SIZE - 1, totalAuditCount);
+  document.getElementById('pageInfo').textContent = totalAuditCount > 0 ? `Showing ${start}–${end} of ${fmt(totalAuditCount)}` : '—';
+  document.getElementById('btnPrev').disabled = currentPage === 0;
+  document.getElementById('btnNext').disabled = end >= totalAuditCount;
+}
+
+function prevPage() { if (currentPage > 0) { currentPage--; loadAuditLog(); } }
+function nextPage() { currentPage++; loadAuditLog(); }
+function debounceLoad() { clearTimeout(debounceTimer); debounceTimer = setTimeout(() => { currentPage = 0; loadAuditLog(); }, 400); }
+
+function exportAuditCSV() {
+  const rows = document.querySelectorAll('#auditTable tr');
+  let csv = '';
+  rows.forEach(r => {
+    const cols = r.querySelectorAll('th, td');
+    csv += Array.from(cols).map(c => `"${c.textContent.trim().replace(/"/g, '""')}"`).join(',') + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `entity_audit_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+
+// ═══════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════
+function fmt(n) { return n !== undefined && n !== null ? n.toLocaleString() : '—'; }
+function truncate(s, n) { return s && s.length > n ? s.substring(0, n) + '…' : (s || ''); }
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function tagClass(type) {
+  const map = {
+    PERSON: 'tag-person', EMAIL: 'tag-email', PHONE: 'tag-phone', SSN: 'tag-ssn',
+    ADDRESS: 'tag-address', DATE_OF_BIRTH: 'tag-dob', CREDIT_CARD: 'tag-cc',
+    PAN_CARD: 'tag-pan', AADHAAR: 'tag-aadhaar', INSURANCE_ID: 'tag-insurance',
+  };
+  return map[type] || 'tag-default';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+loadOverview();
+// Auto-refresh every 30 seconds
+setInterval(loadOverview, 30000);
+</script>
+</body>
+</html>

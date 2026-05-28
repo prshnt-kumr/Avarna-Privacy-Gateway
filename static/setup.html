@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avarna Privacy Gateway — Setup</title>
+<style>
+  :root {
+    --bg: #f8f9fb;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --text: #1a1d23;
+    --text-dim: #6b7280;
+    --accent: #4f6ef7;
+    --accent-hover: #3b5de7;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .setup-container {
+    width: 620px;
+    max-width: 95vw;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+
+  .setup-header {
+    padding: 32px 36px 20px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .setup-header .logo {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .setup-header .logo span { color: var(--accent); }
+
+  .setup-header .subtitle {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  /* Steps indicator */
+  .steps {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px 36px 0;
+  }
+
+  .step-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s;
+  }
+
+  .step-dot.active { background: var(--accent); transform: scale(1.2); }
+  .step-dot.done { background: var(--green); }
+
+  /* Step content */
+  .step-content {
+    padding: 28px 36px;
+    display: none;
+    min-height: 320px;
+  }
+
+  .step-content.active { display: block; }
+
+  .step-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .step-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 24px;
+  }
+
+  /* Form fields */
+  .form-row {
+    margin-bottom: 16px;
+  }
+
+  .form-row label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .form-row input, .form-row select {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border 0.2s;
+  }
+
+  .form-row input:focus, .form-row select:focus {
+    border-color: var(--accent);
+  }
+
+  .form-row input::placeholder { color: #b0b6c0; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* Model cards */
+  .model-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .model-card {
+    padding: 14px 18px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .model-card:hover { border-color: var(--accent); background: rgba(79,110,247,0.03); }
+
+  .model-card.selected {
+    border-color: var(--accent);
+    background: rgba(79,110,247,0.06);
+  }
+
+  .model-card .model-name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .model-card .model-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .model-card .model-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: rgba(79,110,247,0.1);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* Buttons */
+  .setup-footer {
+    padding: 16px 36px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .btn {
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .btn-primary:disabled {
+    background: #b0b6c0;
+    cursor: not-allowed;
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .btn-outline:hover { border-color: var(--text-dim); color: var(--text); }
+
+  .btn-test {
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    color: var(--text-dim);
+    transition: all 0.2s;
+  }
+
+  .btn-test:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Status messages */
+  .status-msg {
+    font-size: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    margin-top: 12px;
+    display: none;
+  }
+
+  .status-msg.show { display: block; }
+  .status-msg.success { background: rgba(34,197,94,0.08); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+  .status-msg.error { background: rgba(239,68,68,0.08); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .status-msg.info { background: rgba(79,110,247,0.08); color: var(--accent); border: 1px solid rgba(79,110,247,0.2); }
+
+  /* Install progress */
+  .install-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 20px;
+  }
+
+  .install-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  .install-step .icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .install-step.pending .icon { background: var(--bg); color: var(--text-dim); border: 1px solid var(--border); }
+  .install-step.running .icon { background: rgba(79,110,247,0.1); color: var(--accent); border: 1px solid var(--accent); animation: pulse 1.2s infinite; }
+  .install-step.done .icon { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid var(--green); }
+  .install-step.failed .icon { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid var(--red); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(79,110,247,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Ollama URL row */
+  .ollama-row {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<div class="setup-container">
+  <div class="setup-header">
+    <div class="logo">avarna<span>.ai</span></div>
+    <div class="subtitle">Privacy Gateway — First-Time Setup</div>
+  </div>
+
+  <div class="steps">
+    <div class="step-dot active" id="dot-0"></div>
+    <div class="step-dot" id="dot-1"></div>
+    <div class="step-dot" id="dot-2"></div>
+  </div>
+
+  <!-- STEP 1: Database -->
+  <div class="step-content active" id="step-0">
+    <div class="step-title">Database Connection</div>
+    <div class="step-desc">Select a database for persistent storage — vault, API keys, licenses, and audit logs.</div>
+
+    <!-- DB Source Selector -->
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px">
+      <div class="model-card selected" id="dbOptBundled" onclick="selectDbSource('bundled')" style="flex:1; min-width:170px; padding:10px 14px">
+        <div>
+          <div class="model-name" style="font-size:13px">Bundled PostgreSQL</div>
+          <div class="model-meta">Included in docker-compose. Zero config.</div>
+        </div>
+        <div class="model-badge">Default</div>
+      </div>
+      <div class="model-card" id="dbOptPostgres" onclick="selectDbSource('postgresql')" style="flex:1; min-width:170px; padding:10px 14px">
+        <div>
+          <div class="model-name" style="font-size:13px">PostgreSQL</div>
+          <div class="model-meta">Your own PostgreSQL server.</div>
+        </div>
+      </div>
+      <div class="model-card" id="dbOptMysql" onclick="selectDbSource('mysql')" style="flex:1; min-width:170px; padding:10px 14px">
+        <div>
+          <div class="model-name" style="font-size:13px">MySQL</div>
+          <div class="model-meta">MySQL or MariaDB server.</div>
+        </div>
+      </div>
+      <div class="model-card" id="dbOptMssql" onclick="selectDbSource('mssql')" style="flex:1; min-width:170px; padding:10px 14px">
+        <div>
+          <div class="model-name" style="font-size:13px">SQL Server</div>
+          <div class="model-meta">Microsoft SQL Server.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Standard fields (host, port, db, user, pass) -->
+    <div id="dbFormFields">
+      <div class="form-row">
+        <label>Host</label>
+        <input id="dbHost" value="postgres" placeholder="e.g. postgres, localhost, db.example.com"/>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Port</label>
+          <input id="dbPort" value="5432" placeholder="5432"/>
+        </div>
+        <div class="form-row">
+          <label>Database Name</label>
+          <input id="dbName" value="privacy_gateway" placeholder="privacy_gateway"/>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Username</label>
+          <input id="dbUser" value="pguser" placeholder="postgres"/>
+        </div>
+        <div class="form-row">
+          <label>Password</label>
+          <input id="dbPass" type="password" value="pgpass" placeholder="Enter password"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom connection string (for advanced/other DBs) -->
+    <div id="dbCustomField" style="display:none">
+      <div class="form-row">
+        <label>Connection String</label>
+        <input id="dbCustomUrl" value="" placeholder="e.g. postgresql://user:pass@host:5432/dbname"/>
+      </div>
+      <div style="font-size:11px; color:var(--text-dim); margin-top:-10px; margin-bottom:12px">
+        Full SQLAlchemy connection URL. Supports PostgreSQL, MySQL, SQL Server, Oracle, SQLite.
+      </div>
+    </div>
+
+    <button class="btn-test" onclick="testDbConnection()">Test Connection</button>
+    <div class="status-msg" id="dbStatus"></div>
+  </div>
+
+  <!-- STEP 2: Classifier LLM -->
+  <div class="step-content" id="step-1">
+    <div class="step-title">PII Classifier Model</div>
+    <div class="step-desc">Select the local LLM for PII context classification. Runs on your GPU via Ollama — nothing leaves your network.</div>
+
+    <div class="model-cards">
+      <div class="model-card selected" data-model="qwen2.5:7b" onclick="selectModel(this)">
+        <div>
+          <div class="model-name">Qwen 2.5 7B</div>
+          <div class="model-meta">~4.7 GB VRAM — Best accuracy for PII classification</div>
+        </div>
+        <div class="model-badge">Recommended</div>
+      </div>
+      <div class="model-card" data-model="mistral:7b" onclick="selectModel(this)">
+        <div>
+          <div class="model-name">Mistral 7B</div>
+          <div class="model-meta">~4.5 GB VRAM — Strong general-purpose model</div>
+        </div>
+      </div>
+      <div class="model-card" data-model="llama3:8b" onclick="selectModel(this)">
+        <div>
+          <div class="model-name">Llama 3 8B</div>
+          <div class="model-meta">~5.0 GB VRAM — Meta's latest open model</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ollama-row">
+      <div class="form-row" style="margin-bottom:0">
+        <label>Ollama Endpoint</label>
+        <input id="ollamaUrl" value="http://ollama:11434" placeholder="http://ollama:11434"/>
+      </div>
+      <button class="btn-test" onclick="testOllama()" style="margin-top:10px">Test Ollama</button>
+      <div class="status-msg" id="ollamaStatus"></div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Install -->
+  <div class="step-content" id="step-2">
+    <div class="step-title">Ready to Install</div>
+    <div class="step-desc">Review your configuration and click Install to set up the Privacy Gateway.</div>
+
+    <div style="padding:16px; background:var(--bg); border-radius:var(--radius); font-size:13px; margin-bottom:20px">
+      <div style="display:grid; grid-template-columns:120px 1fr; gap:8px 16px">
+        <span style="color:var(--text-dim)">Database:</span>
+        <span id="summaryDb" style="font-weight:600">—</span>
+        <span style="color:var(--text-dim)">Classifier:</span>
+        <span id="summaryModel" style="font-weight:600">—</span>
+        <span style="color:var(--text-dim)">Ollama:</span>
+        <span id="summaryOllama" style="font-weight:600">—</span>
+      </div>
+    </div>
+
+    <div class="install-steps" id="installSteps" style="display:none">
+      <div class="install-step pending" id="inst-db">
+        <div class="icon">1</div>
+        <div>Connecting to database and creating tables…</div>
+      </div>
+      <div class="install-step pending" id="inst-model">
+        <div class="icon">2</div>
+        <div>Verifying classifier model availability…</div>
+      </div>
+      <div class="install-step pending" id="inst-config">
+        <div class="icon">3</div>
+        <div>Saving configuration…</div>
+      </div>
+      <div class="install-step pending" id="inst-trial">
+        <div class="icon">4</div>
+        <div>Activating 30-day trial…</div>
+      </div>
+    </div>
+
+    <div class="status-msg" id="installStatus"></div>
+  </div>
+
+  <div class="setup-footer">
+    <button class="btn btn-outline" id="btnBack" onclick="prevStep()" style="visibility:hidden">Back</button>
+    <button class="btn btn-primary" id="btnNext" onclick="nextStep()">Next</button>
+  </div>
+</div>
+
+<script>
+  const BASE = window.location.origin;
+  let currentStep = 0;
+  let selectedModel = 'qwen2.5:7b';
+  let dbTested = false;
+  let dbSource = 'bundled';
+
+  // DB defaults per type
+  const DB_DEFAULTS = {
+    bundled:    { host: 'postgres', port: '5432', name: 'privacy_gateway', user: 'pguser', pass: 'pgpass', driver: 'postgresql' },
+    postgresql: { host: '',         port: '5432', name: 'privacy_gateway', user: '',       pass: '',       driver: 'postgresql' },
+    mysql:      { host: '',         port: '3306', name: 'privacy_gateway', user: '',       pass: '',       driver: 'mysql+pymysql' },
+    mssql:      { host: '',         port: '1433', name: 'privacy_gateway', user: '',       pass: '',       driver: 'mssql+pyodbc' },
+  };
+
+  function selectDbSource(source) {
+    dbSource = source;
+    // Update card selection
+    ['dbOptBundled', 'dbOptPostgres', 'dbOptMysql', 'dbOptMssql'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('selected');
+    });
+    const selectedMap = { bundled: 'dbOptBundled', postgresql: 'dbOptPostgres', mysql: 'dbOptMysql', mssql: 'dbOptMssql' };
+    const selEl = document.getElementById(selectedMap[source]);
+    if (selEl) selEl.classList.add('selected');
+
+    // Show standard fields for known types, custom field for others
+    document.getElementById('dbFormFields').style.display = 'block';
+    document.getElementById('dbCustomField').style.display = 'none';
+
+    const defaults = DB_DEFAULTS[source];
+    if (defaults) {
+      document.getElementById('dbHost').value = defaults.host;
+      document.getElementById('dbPort').value = defaults.port;
+      document.getElementById('dbName').value = defaults.name;
+      document.getElementById('dbUser').value = defaults.user;
+      document.getElementById('dbPass').value = defaults.pass;
+    }
+
+    const isBundled = source === 'bundled';
+    document.querySelectorAll('#dbFormFields input').forEach(el => {
+      el.style.opacity = isBundled ? '0.6' : '1';
+      el.readOnly = isBundled;
+    });
+
+    if (!isBundled) {
+      document.getElementById('dbHost').focus();
+    }
+
+    // Reset test status
+    dbTested = false;
+    document.getElementById('dbStatus').className = 'status-msg';
+  }
+
+  // Init bundled as read-only on page load
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('#dbFormFields input').forEach(el => {
+      el.style.opacity = '0.6';
+      el.readOnly = true;
+    });
+  });
+
+  function updateDots() {
+    for (let i = 0; i < 3; i++) {
+      const dot = document.getElementById(`dot-${i}`);
+      dot.className = 'step-dot';
+      if (i < currentStep) dot.classList.add('done');
+      if (i === currentStep) dot.classList.add('active');
+    }
+  }
+
+  function showStep(n) {
+    document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+    document.getElementById(`step-${n}`).classList.add('active');
+    currentStep = n;
+    updateDots();
+
+    // Back button visibility
+    document.getElementById('btnBack').style.visibility = n === 0 ? 'hidden' : 'visible';
+
+    // Next button text
+    const btn = document.getElementById('btnNext');
+    if (n === 2) {
+      btn.textContent = 'Install';
+      btn.onclick = runInstall;
+      updateSummary();
+    } else {
+      btn.textContent = 'Next';
+      btn.onclick = nextStep;
+      btn.disabled = false;
+    }
+  }
+
+  function nextStep() {
+    if (currentStep < 2) showStep(currentStep + 1);
+  }
+
+  function prevStep() {
+    if (currentStep > 0) showStep(currentStep - 1);
+  }
+
+  function selectModel(el) {
+    document.querySelectorAll('.model-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedModel = el.dataset.model;
+  }
+
+  function getDbUrl() {
+    const h = document.getElementById('dbHost').value.trim();
+    const p = document.getElementById('dbPort').value.trim();
+    const d = document.getElementById('dbName').value.trim();
+    const u = document.getElementById('dbUser').value.trim();
+    const pw = document.getElementById('dbPass').value;
+    const driver = (DB_DEFAULTS[dbSource] || DB_DEFAULTS.postgresql).driver;
+
+    if (dbSource === 'mssql') {
+      // SQL Server needs ?driver= param for pyodbc
+      return `${driver}://${u}:${pw}@${h}:${p}/${d}?driver=ODBC+Driver+17+for+SQL+Server`;
+    }
+    return `${driver}://${u}:${pw}@${h}:${p}/${d}`;
+  }
+
+  function updateSummary() {
+    const h = document.getElementById('dbHost').value.trim();
+    const d = document.getElementById('dbName').value.trim();
+    const p = document.getElementById('dbPort').value.trim();
+    const typeLabels = { bundled: 'Bundled PostgreSQL', postgresql: 'PostgreSQL', mysql: 'MySQL', mssql: 'SQL Server' };
+    const typeLabel = typeLabels[dbSource] || dbSource;
+    document.getElementById('summaryDb').textContent = `${typeLabel} — ${h}:${p}/${d}`;
+    document.getElementById('summaryModel').textContent = selectedModel;
+    document.getElementById('summaryOllama').textContent = document.getElementById('ollamaUrl').value.trim();
+  }
+
+  function showStatus(id, type, msg) {
+    const el = document.getElementById(id);
+    el.className = `status-msg show ${type}`;
+    el.textContent = msg;
+  }
+
+  async function testDbConnection() {
+    showStatus('dbStatus', 'info', 'Testing connection…');
+    try {
+      const r = await fetch(`${BASE}/api/v1/setup/test-db`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ database_url: getDbUrl() })
+      });
+      const d = await r.json();
+      if (r.ok && d.success) {
+        showStatus('dbStatus', 'success', `Connected! Server: ${d.server_version || 'PostgreSQL'}`);
+        dbTested = true;
+      } else {
+        showStatus('dbStatus', 'error', d.error || 'Connection failed');
+      }
+    } catch(e) {
+      showStatus('dbStatus', 'error', `Error: ${e.message}`);
+    }
+  }
+
+  async function testOllama() {
+    const url = document.getElementById('ollamaUrl').value.trim();
+    showStatus('ollamaStatus', 'info', 'Checking Ollama…');
+    try {
+      const r = await fetch(`${BASE}/api/v1/setup/test-ollama`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ ollama_url: url })
+      });
+      const d = await r.json();
+      if (r.ok && d.success) {
+        const models = d.models || [];
+        const hasModel = models.some(m => m.includes(selectedModel.split(':')[0]));
+        const msg = hasModel
+          ? `Ollama connected! ${selectedModel} is available.`
+          : `Ollama connected but ${selectedModel} not found. It will be pulled during install.`;
+        showStatus('ollamaStatus', hasModel ? 'success' : 'info', msg);
+      } else {
+        showStatus('ollamaStatus', 'error', d.error || 'Cannot reach Ollama');
+      }
+    } catch(e) {
+      showStatus('ollamaStatus', 'error', `Error: ${e.message}`);
+    }
+  }
+
+  function setInstallStep(id, state) {
+    const el = document.getElementById(id);
+    el.className = `install-step ${state}`;
+    const icon = el.querySelector('.icon');
+    if (state === 'running') icon.innerHTML = '<div class="spinner"></div>';
+    else if (state === 'done') icon.innerHTML = '✓';
+    else if (state === 'failed') icon.innerHTML = '✗';
+  }
+
+  async function runInstall() {
+    const btn = document.getElementById('btnNext');
+    btn.disabled = true;
+    btn.textContent = 'Installing…';
+    document.getElementById('btnBack').style.visibility = 'hidden';
+
+    document.getElementById('installSteps').style.display = 'flex';
+
+    const config = {
+      database_url: getDbUrl(),
+      classifier_model: selectedModel,
+      ollama_url: document.getElementById('ollamaUrl').value.trim(),
+    };
+
+    try {
+      // Step 1: Test & create DB tables
+      setInstallStep('inst-db', 'running');
+      const r1 = await fetch(`${BASE}/api/v1/setup/install`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(config)
+      });
+      const d1 = await r1.json();
+
+      if (!r1.ok || !d1.success) {
+        setInstallStep('inst-db', 'failed');
+        showStatus('installStatus', 'error', d1.error || 'Installation failed');
+        btn.disabled = false;
+        btn.textContent = 'Retry';
+        btn.onclick = runInstall;
+        document.getElementById('btnBack').style.visibility = 'visible';
+        return;
+      }
+
+      // All steps completed by the backend — update UI
+      setInstallStep('inst-db', 'done');
+      setInstallStep('inst-model', 'done');
+      setInstallStep('inst-config', 'done');
+      setInstallStep('inst-trial', 'done');
+
+      showStatus('installStatus', 'success', 'Setup complete! Redirecting to dashboard…');
+
+      btn.textContent = 'Open Dashboard';
+      btn.disabled = false;
+      btn.onclick = () => { window.location.href = '/dashboard/ui'; };
+
+      // Auto-redirect after 2s
+      setTimeout(() => { window.location.href = '/dashboard/ui'; }, 2000);
+
+    } catch(e) {
+      setInstallStep('inst-db', 'failed');
+      showStatus('installStatus', 'error', `Installation error: ${e.message}`);
+      btn.disabled = false;
+      btn.textContent = 'Retry';
+      btn.onclick = runInstall;
+      document.getElementById('btnBack').style.visibility = 'visible';
+    }
+  }
+</script>
+</body>
+</html>
