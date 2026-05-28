@@ -69,7 +69,10 @@ services:
       - CLASSIFIER_CONTEXT_WINDOW=${CLASSIFIER_CONTEXT_WINDOW:-40}
       - GATEWAY_ENCRYPTION_KEY=${GATEWAY_ENCRYPTION_KEY:?Set GATEWAY_ENCRYPTION_KEY in .env}
       - GATEWAY_DATABASE_URL=postgresql://${POSTGRES_USER:-avarna}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-privacy_gateway}
-      - LICENSE_SIGNING_SECRET=${LICENSE_SIGNING_SECRET:-}
+      # Online licensing — defaults to https://license.avarna.co (see gateway/core/license.py).
+      # Override AVARNA_LICENSE_SERVER in .env only when pointing at a staging instance.
+      - AVARNA_LICENSE_SERVER=${AVARNA_LICENSE_SERVER:-https://license.avarna.co}
+      - AVARNA_LICENSE_TIMEOUT=${AVARNA_LICENSE_TIMEOUT:-10}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

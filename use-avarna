@@ -142,7 +142,7 @@ cmd_install() {
   info "Generating secure credentials..."
   ENCRYPTION_KEY=$(generate_fernet_key)
   DB_PASSWORD=$(generate_password)
-  LICENSE_SECRET=$(generate_secret)
+  # LICENSE_SECRET removed: license verification is now online (see license.avarna.co)
 
   # Port configuration
   GATEWAY_PORT=8090
@@ -170,7 +170,13 @@ cmd_install() {
 # --- Secrets (auto-generated, keep safe) ---
 GATEWAY_ENCRYPTION_KEY=${ENCRYPTION_KEY}
 POSTGRES_PASSWORD=${DB_PASSWORD}
-LICENSE_SIGNING_SECRET=${LICENSE_SECRET}
+
+# --- Licensing (online) ---
+# Gateway phones home to Avarna's license server for activation and
+# monthly re-verification. Defaults are baked into the code; uncomment
+# to override (e.g. for a private staging license server).
+# AVARNA_LICENSE_SERVER=https://license.avarna.co
+# AVARNA_LICENSE_TIMEOUT=10
 
 # --- Database ---
 POSTGRES_USER=avarna
