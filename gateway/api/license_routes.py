@@ -1,12 +1,13 @@
 """
-License Management REST endpoints (offline only).
+License Management REST endpoints.
 
 GET    /api/v1/license                    License status
 POST   /api/v1/license/activate           Activate a license key
 POST   /api/v1/license/deactivate         Deactivate current license
 
-NO generate endpoint — keys are created offline by Avarna and
-provided to the customer. The gateway only validates and activates.
+Activation calls the Avarna License Server (online) to verify the key.
+Status calls trigger a lazy 30-day re-verify. Keys are NOT generated
+client-side — only Avarna's license server can mint them.
 """
 
 from __future__ import annotations
@@ -41,7 +42,10 @@ async def license_status():
 async def activate_license(req: ActivateRequest):
     """
     Activate a license key provided by Avarna.
-    Validation is fully offline — no network call needed.
+
+    Makes an HTTPS call to the Avarna License Server to verify the key.
+    If the server is unreachable, activation fails — the customer should
+    retry once their network is up.
     """
     result = _license_manager.activate(
         raw_key=req.license_key,

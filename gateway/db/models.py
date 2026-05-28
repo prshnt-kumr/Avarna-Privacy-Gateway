@@ -178,8 +178,15 @@ class ClassificationCacheModel(Base):
 
 class LicenseModel(Base):
     """
-    Offline license key storage.
-    Tracks the active license and how many API keys it allows.
+    License key activation record.
+
+    The gateway no longer validates keys offline — it asks the Avarna
+    License Server. This table caches the server's authoritative answer
+    so the gateway can keep running between re-verifications.
+
+    Re-verify cadence is 30 days (see core.license.REVERIFY_INTERVAL_DAYS).
+    If the server is unreachable during a scheduled re-verify, the gateway
+    enters a 7-day grace period — `grace_started_at` records when it began.
     """
     __tablename__ = "license_info"
 
@@ -189,6 +196,10 @@ class LicenseModel(Base):
     organization = Column(String(255), default="")
     activated_at = Column(DateTime, default=datetime.utcnow)
     is_active = Column(Boolean, default=True)
+    # ── v2 columns: online verification ──
+    expires_at = Column(DateTime, nullable=True)        # license server's authoritative expiry
+    last_verified_at = Column(DateTime, nullable=True)  # last successful /api/verify response
+    grace_started_at = Column(DateTime, nullable=True)  # set when re-verify started failing; cleared on success
 
 
 class TrialInfoModel(Base):
