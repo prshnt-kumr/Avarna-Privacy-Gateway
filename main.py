@@ -116,7 +116,7 @@ proxy_handler = ProxyHandler(
     request_log=request_log_store,
     audit_store=audit_store,
 )
-init_proxy_handler(proxy_handler)
+init_proxy_handler(proxy_handler, license_manager)
 init_dashboard(request_log_store)
 init_evaluate(privacy_gateway, policy_store, api_key_store)
 init_audit(audit_store)

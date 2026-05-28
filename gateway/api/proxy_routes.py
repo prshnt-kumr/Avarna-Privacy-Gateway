@@ -29,6 +29,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from ..core.proxy_handler import ProxyHandler
 from ..core.stream_processor import StreamUnmasker
 from ..core.auth import check_connection_allowed
+from ..core.license import LicenseManager
 from ..connectors.llm_proxy import (
     forward_chat_completion_stream, ProxyTarget,
 )
@@ -39,12 +40,38 @@ proxy_router = APIRouter()
 
 # These get set by main.py at startup
 _proxy_handler: Optional[ProxyHandler] = None
+_license_mgr: Optional[LicenseManager] = None
 
 
-def init_proxy_handler(handler: ProxyHandler):
-    """Called by main.py to inject the handler."""
-    global _proxy_handler
+def init_proxy_handler(handler: ProxyHandler, license_mgr: Optional[LicenseManager] = None):
+    """Called by main.py to inject dependencies."""
+    global _proxy_handler, _license_mgr
     _proxy_handler = handler
+    _license_mgr = license_mgr
+
+
+def _license_block_response() -> Optional[JSONResponse]:
+    """
+    Returns a 402 Payment Required JSONResponse if the license is
+    in a state that should block usage; None if we're allowed to serve.
+
+    Called at the top of every PII-processing endpoint.
+    """
+    if _license_mgr is None:
+        return None  # license manager not wired — fail open (dev mode)
+    gate = _license_mgr.check_request_allowed()
+    if gate.get("allowed"):
+        return None
+    return JSONResponse(
+        status_code=402,
+        content={
+            "error": {
+                "message": gate.get("reason", "License required."),
+                "type": "license_required",
+                "code": gate.get("status", "license_invalid"),
+            }
+        },
+    )
 
 
 # ─── POST /v1/chat/completions ─────────────────────────────────────
@@ -76,6 +103,13 @@ async def proxy_chat_completions(
             status_code=503,
             content={"error": {"message": "Proxy handler not initialized", "type": "server_error"}},
         )
+
+    # License gate — block if no valid license (trial expired, license
+    # expired, grace exhausted, etc.). 402 Payment Required is the
+    # right semantic code; tools that handle 4xx will surface it.
+    blocked = _license_block_response()
+    if blocked is not None:
+        return blocked
 
     try:
         body = await request.json()

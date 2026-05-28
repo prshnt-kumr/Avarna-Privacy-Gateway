@@ -93,16 +93,17 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         # ── Trial Expiry Check ──────────────────────────────────
-        # If no license is active and 30-day trial has elapsed,
+        # If no license is active and the trial has elapsed,
         # block ALL API/proxy requests. Dashboard stays accessible
         # (it's in PUBLIC_PREFIXES) so admin can still activate a license.
         if self.license_manager and self.license_manager.is_trial_expired():
+            from .license import TRIAL_DURATION_DAYS
             return JSONResponse(
                 status_code=403,
                 content={
                     "error": "trial_expired",
                     "message": (
-                        "Your 30-day trial has expired. "
+                        f"Your {TRIAL_DURATION_DAYS}-day trial has expired. "
                         "Activate a license key in the dashboard (Settings → License) "
                         "to continue using the Privacy Gateway."
                     ),

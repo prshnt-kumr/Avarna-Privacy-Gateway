@@ -73,8 +73,7 @@ services:
       - CLASSIFIER_CONTEXT_WINDOW=${CLASSIFIER_CONTEXT_WINDOW:-40}
       - GATEWAY_ENCRYPTION_KEY=${GATEWAY_ENCRYPTION_KEY_TEST:?Set GATEWAY_ENCRYPTION_KEY_TEST in .env.test}
       - GATEWAY_DATABASE_URL=postgresql://avarna_test:${POSTGRES_PASSWORD_TEST}@postgres-test:5432/privacy_gateway_test
-      # Online licensing — points at our live license server
-      - AVARNA_LICENSE_SERVER=https://license.avarna.co
+      # License-server URL is hard-coded in code; only timeout is tunable.
       - AVARNA_LICENSE_TIMEOUT=10
     extra_hosts:
       - "host.docker.internal:host-gateway"

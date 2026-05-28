@@ -27,9 +27,23 @@ The gateway does NOT need the HMAC signing secret — only the license
 server needs it. The gateway just calls /api/verify and trusts the
 response over HTTPS.
 
-Configuration:
-    AVARNA_LICENSE_SERVER   default https://avarna-license.netlify.app
-    AVARNA_LICENSE_TIMEOUT  default 10 (seconds for the HTTPS call)
+Enforcement principles (anti-tamper, within the limits of self-hosted SW):
+    - License server URL is HARD-CODED. Customers cannot redirect
+      verification at a fake server via env vars.
+    - Re-verification uses the stored hash via /api/reverify. No need
+      for the customer to keep the raw key in an env var. The check
+      fires automatically on schedule with no opt-out.
+    - Both API key creation AND PII redaction traffic are gated by
+      license status. Customers cannot keep using "old" API keys
+      after a license expires.
+    - Trial expiry blocks new key creation. The dashboard stops
+      generating new keys; existing trial key keeps functioning
+      until the trial truly expires server-side enforcement is added.
+
+Customers who really want to defeat this can fork and edit the
+source. That violates the Business Source License — that is the
+real protection. The code-level enforcement keeps honest customers
+on the licensed path.
 """
 
 from __future__ import annotations
@@ -49,12 +63,17 @@ logger = logging.getLogger(__name__)
 
 # ─── Configuration ─────────────────────────────────────────────
 
-LICENSE_SERVER_URL = os.environ.get(
-    "AVARNA_LICENSE_SERVER",
-    "https://license.avarna.co",
-).rstrip("/")
+# HARD-CODED — no env var override.
+# Customers cannot point this at a fake/captive server to bypass licensing.
+# (If you fork the code to point elsewhere, you are violating the BSL.)
+LICENSE_SERVER_URL = "https://license.avarna.co"
 
-VERIFY_TIMEOUT_SECONDS = int(os.environ.get("AVARNA_LICENSE_TIMEOUT", "10"))
+# Timeout for the HTTPS call. Tight so a slow server doesn't hang requests.
+# Configurable so air-gapped staging environments can extend it for slow
+# corporate proxies — but it can't be set to "infinity" by code-level
+# enforcement; very large values still let the grace period kick in if
+# we never get a real answer.
+VERIFY_TIMEOUT_SECONDS = max(2, min(60, int(os.environ.get("AVARNA_LICENSE_TIMEOUT", "10"))))
 
 # Re-verify cadence
 REVERIFY_INTERVAL_DAYS = 30
@@ -158,21 +177,17 @@ def _parse_iso(s: Optional[str]) -> Optional[datetime]:
 
 # ─── Online verification ───────────────────────────────────────
 
-def verify_online(raw_key: str) -> dict:
+def _post_json(path: str, body: dict) -> dict:
     """
-    Call the Avarna License Server's /api/verify endpoint.
+    POST a JSON body to LICENSE_SERVER_URL + path and parse the response.
 
-    Returns a dict shaped like:
-        {valid: True,  max_api_keys, organization, expires_at, issued_at}
-        {valid: False, reason: "expired|revoked|unknown_key|invalid_signature"}
-        {valid: None,  error: "<network error message>"}
-
-    `valid: None` means the server was unreachable — caller decides
-    whether to fail closed (during activation) or enter grace
-    (during re-verification).
+    Returns:
+        - on success:                    server's JSON dict (usually has `valid`)
+        - on structured 4xx with `valid`: server's JSON dict (rejection)
+        - on network / parse failure:    {"valid": None, "error": "..."}
     """
-    url = f"{LICENSE_SERVER_URL}/api/verify"
-    payload = json.dumps({"license_key": raw_key}).encode("utf-8")
+    url = f"{LICENSE_SERVER_URL}{path}"
+    payload = json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
         url,
         data=payload,
@@ -181,14 +196,12 @@ def verify_online(raw_key: str) -> dict:
     )
     try:
         with urllib.request.urlopen(req, timeout=VERIFY_TIMEOUT_SECONDS) as resp:
-            body = resp.read().decode("utf-8")
-            return json.loads(body)
+            return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        # 4xx / 5xx
         try:
-            body = json.loads(e.read().decode("utf-8"))
-            if "valid" in body:
-                return body  # server returned a structured rejection
+            data = json.loads(e.read().decode("utf-8"))
+            if "valid" in data:
+                return data
         except Exception:
             pass
         return {"valid": None, "error": f"HTTP {e.code}"}
@@ -196,6 +209,26 @@ def verify_online(raw_key: str) -> dict:
         return {"valid": None, "error": f"network: {e.reason}"}
     except (TimeoutError, json.JSONDecodeError) as e:
         return {"valid": None, "error": str(e)}
+
+
+def verify_online(raw_key: str) -> dict:
+    """
+    Activate-time call. Submits the raw key to /api/verify.
+
+    Used only during activation. After activation we use the hash
+    via reverify_by_hash() so we never need the raw key again.
+    """
+    return _post_json("/api/verify", {"license_key": raw_key})
+
+
+def reverify_by_hash(key_hash: str) -> dict:
+    """
+    Periodic re-check using the stored hash. Submits to /api/reverify.
+
+    The hash is what we stored at activation — we do not need (nor
+    want) to keep the raw key around just so we can re-verify.
+    """
+    return _post_json("/api/reverify", {"key_hash": key_hash})
 
 
 # ─── License Manager ────────────────────────────────────────────
@@ -364,8 +397,13 @@ class LicenseManager:
 
     def reverify_if_due(self) -> dict:
         """
-        Refresh the active license against the server if 30 days
-        have passed since the last successful verification.
+        Refresh the active license against the server if 30 days have
+        passed since the last successful verification.
+
+        Uses /api/reverify with the stored hash — no raw key needed.
+        Customers cannot suppress this check via env vars; the only way
+        to "not be checked" is to be offline, which trips the 7-day
+        grace and then blocks. That's intentional.
 
         Returns a status dict — caller usually ignores it; this is
         called for the side effects on `self._current_license`.
@@ -377,24 +415,7 @@ class LicenseManager:
         if not lic.needs_reverify:
             return {"action": "skipped", "reason": "within 30-day window"}
 
-        # We need to re-verify, but we no longer have the raw key (we
-        # only stored the hash). The simplest approach: include a
-        # marker on the manager so the dashboard can prompt user to
-        # paste the key again if a long-lived re-verify is needed.
-        #
-        # In practice, gateways will re-verify by replaying the original
-        # raw key, which we cache in memory across restarts via env var
-        # AVARNA_LICENSE_KEY (optional — see attach_db). If the key isn't
-        # available we just leave last_verified_at alone and rely on the
-        # next user-driven activation.
-        raw_key = os.environ.get("AVARNA_LICENSE_KEY", "")
-        if not raw_key:
-            return {"action": "needs-key", "reason": "raw key not in env — user must re-paste"}
-
-        if hash_key(raw_key) != lic.license_key_hash:
-            return {"action": "needs-key", "reason": "env key does not match cached hash"}
-
-        result = verify_online(raw_key)
+        result = reverify_by_hash(lic.license_key_hash)
         now = datetime.utcnow()
 
         if result.get("valid") is True:
@@ -445,22 +466,52 @@ class LicenseManager:
 
     # ─── Enforcement ─────────────────────────────────────────────
 
-    def check_api_key_limit(self, current_active_keys: int) -> dict:
+    def check_request_allowed(self) -> dict:
         """
-        Called before creating a new API key.
-        Triggers a lazy re-verify if 30 days have passed.
+        Shared license gate for any operation that requires a healthy
+        license: API key creation, PII redaction, etc.
+
+        Returns {"allowed": True} or {"allowed": False, "reason": "...",
+        "status": "trial_expired"|"license_expired"|"license_inactive"|...}.
+
+        Triggers a lazy re-verify if 30 days have elapsed since the
+        last successful check.
         """
         self.reverify_if_due()
-
         lic = self.license
 
-        # Expired (per server) → block
+        # Active license but expired (server-side) → block
         if lic.is_active and lic.is_expired:
             return {
                 "allowed": False,
+                "status": "license_expired",
                 "reason": "License has expired. Please renew with Avarna.",
                 "expires_at": lic.expires_at.isoformat() if lic.expires_at else None,
             }
+
+        # No active license + trial used up → block (Fix #1)
+        if not lic.is_active and self.is_trial_expired():
+            return {
+                "allowed": False,
+                "status": "trial_expired",
+                "reason": (
+                    f"Trial expired after {TRIAL_DURATION_DAYS} days. "
+                    f"Activate a license to continue using the gateway."
+                ),
+            }
+
+        return {"allowed": True}
+
+    def check_api_key_limit(self, current_active_keys: int) -> dict:
+        """
+        Called before creating a new API key. Adds the per-license
+        key-count cap on top of the shared license gate.
+        """
+        gate = self.check_request_allowed()
+        if not gate["allowed"]:
+            return gate
+
+        lic = self.license
 
         if lic.max_api_keys >= UNLIMITED:
             return {"allowed": True}
@@ -468,6 +519,7 @@ class LicenseManager:
         if current_active_keys >= lic.max_api_keys:
             return {
                 "allowed": False,
+                "status": "key_limit",
                 "reason": (
                     f"License allows {lic.max_api_keys} API key(s). "
                     f"You have {current_active_keys} active. "

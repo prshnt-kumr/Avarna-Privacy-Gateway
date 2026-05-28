@@ -2450,9 +2450,9 @@
       const maxKeys = d.max_api_keys || 1;
       const org = d.organization || '(none)';
       const activatedAt = d.activated_at ? new Date(d.activated_at).toLocaleDateString() : 'N/A';
-      const trialDaysLeft = d.trial_days_remaining ?? 30;
+      const trialDaysLeft = d.trial_days_remaining ?? 180;
       const trialExpired = d.trial_expired || false;
-      const trialDuration = d.trial_duration_days || 30;
+      const trialDuration = d.trial_duration_days || 180;
 
       let badge;
       if (isActive) {

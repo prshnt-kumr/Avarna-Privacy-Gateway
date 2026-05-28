@@ -206,14 +206,17 @@ class TrialInfoModel(Base):
     """
     Tracks when the trial period started.
     Only one row ever exists — created on first gateway startup.
-    Trial lasts 30 days from first start. After that, all API
-    requests are blocked until a license is activated.
+
+    The authoritative trial duration lives in
+    core.license.TRIAL_DURATION_DAYS (currently 180 days). This
+    column is informational only and matches the constant at the
+    time the row is written.
     """
     __tablename__ = "trial_info"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     started_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    duration_days = Column(Integer, default=30)
+    duration_days = Column(Integer, default=180)
 
 
 # ─── Instance Registry ───────────────────────────────────────────

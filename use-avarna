@@ -172,10 +172,8 @@ GATEWAY_ENCRYPTION_KEY=${ENCRYPTION_KEY}
 POSTGRES_PASSWORD=${DB_PASSWORD}
 
 # --- Licensing (online) ---
-# Gateway phones home to Avarna's license server for activation and
-# monthly re-verification. Defaults are baked into the code; uncomment
-# to override (e.g. for a private staging license server).
-# AVARNA_LICENSE_SERVER=https://license.avarna.co
+# License server URL (https://license.avarna.co) is baked into the code
+# and cannot be overridden. Only the HTTPS timeout is tunable.
 # AVARNA_LICENSE_TIMEOUT=10
 
 # --- Database ---
