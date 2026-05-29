@@ -320,21 +320,30 @@ The Ollama container uses GPU if available but works fine on CPU. If you see NVI
 This project is licensed under the [Business Source License 1.1](LICENSE).
 
 - **Free for**: evaluation, development, testing, academic research
-- **Commercial use**: requires a license key from [Avarna AI](mailto:prshntkumr@gmail.com)
+- **Commercial use**: requires a license key from Avarna AI
 - **Change date**: May 8, 2030 — automatically converts to Apache License 2.0
-- **Trial**: 6-month evaluation period with 1 API key included
+- **Trial**: 180-day evaluation period with 1 API key included
 
 A trial license is automatically activated on first install.
 
+### Requesting a commercial license
+
+Visit the customer portal at **[license.avarna.co/portal](https://license.avarna.co/portal)**,
+sign in with your Google account, and submit a request. You'll receive your license key
+by email once it's approved (typically 1–2 business days).
+
+The gateway phones home to `https://license.avarna.co/api/verify` once at activation
+and again every 30 days. No keys are validated offline.
+
 ## Support
 
-- **Issues**: [GitHub Issues](https://github.com/avarna-ai/privacy-gateway/issues)
+- **Customer portal**: [license.avarna.co/portal](https://license.avarna.co/portal) — sign in with Google
+- **Issues**: [GitHub Issues](https://github.com/prshnt-kumr/Avarna-Privacy-Gateway/issues)
 - **Email**: prshntkumr@gmail.com
-- **Website**: [avarna.ai](https://avarna.ai)
 
 ---
 
 <p align="center">
-  Built by <a href="https://avarna.ai">Avarna AI</a><br/>
+  Built by Avarna AI<br/>
   <sub>Protect your data. Use any AI.</sub>
 </p>
